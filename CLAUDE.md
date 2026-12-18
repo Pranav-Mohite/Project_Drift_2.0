@@ -31,14 +31,15 @@ The earlier identity was a pencil-sketch car in a blueprint world. Whether pixel
 | Modular gymkhana track pieces | ⚠️ Not in this repo | Prefabs are in the old `Project_Drift` project (`Assets/Prefabs/Track Parts`) |
 | Pencil-sketch render pipeline | ⚠️ Not in this repo | `ScriptableRendererFeature` on the Unity 6 **Render Graph API** (`RecordRenderGraph`, `ContextContainer`, `AddRasterRenderPass`) |
 | Toon/Moebius shaders | ⚠️ Not in this repo | Inverted-hull outlines, crosshatch, Roberts Cross edges |
-| Terrain generation | ❌ To build | |
+| Terrain generation | ✅ Built (first version) | Seeded island, see section 5 |
 | Road/track editor | ❌ To build | **Main focus** |
 | Surface-aware physics | ❌ To build | Connects roads to the car controller |
 | Save/load tracks | ❌ To build | |
 
 Existing scripts are in `Assets/Scripts` (no namespace, from the old project):
 
-- `Car_Script_2.cs`: car physics, drift, suspension. Tunables are serialized fields on the `AE86` object in `Assets/Scenes/Test.unity`.
+- `Car_Script_2.cs`: car physics, drift, suspension. Tunables are serialized fields on the prefab `Assets/_Project/Prefabs/AE86.prefab`. **Tune the prefab**, so every scene gets the change.
+- The car, `Camera Parent` and `Controller Inputs` prefabs in `Assets/_Project/Prefabs` are all a scene needs to drive.
 - `Vehicle_SFX_2.cs`: engine and skid audio.
 - `Camera_Follow.cs`: camera rig. Needs the `camFollow` tag; the car needs the `Player` tag.
 - `Controller_Mapping_NIS.cs`: gamepad input (New Input System). Must be in every scene with the car.
@@ -81,15 +82,27 @@ Key rule: **`RoadNetwork` is the single source of truth.** The stage generator a
 
 **Goal:** a seeded random plot of roughly 1–2 km², generated in under 2 seconds.
 
+**Built (2026-12-18).** Scene: `Assets/Scenes/Random_Terrain.unity`, press Play. Picture: `Docs/island-seed-3.png`.
+
+- `World/IslandShape.cs`: pure code, seed + preset → heights, texture weights, flat start spot. Same seed always gives the same island.
+- `World/IslandGenerator.cs`: on the `Island` object. Builds the terrain at runtime, places the car, has a temporary seed/Reroll panel, and returns the car to the start if it drives into the sea. **Sea level is y = 0.**
+- `World/TerrainPreset.cs` + `ScriptableObjects/MountainIsland.asset`: all the numbers to tune.
+- `Textures/Terrain`: 32×32 point-filtered sand, grass, rock and snow. Edit the PNGs to restyle the island.
+- **Tools > Drift > Check Islands** tests 12 seeds; run it after changing the preset or noise.
+- Measured: 1.2 km plot, about 0.9 km of land across, full island in about 0.7 s in the Editor.
+- Known gap: some seeds (for example 2 and 5) are fairly flat. Mountain coverage is fixed in `IslandShape`, not in the preset yet.
+
+Original plan:
+
 - Use the Unity `Terrain` + `TerrainData` heightmap (simplest path; deformation works well with it).
 - Height = layered **fBm Perlin/Simplex noise**, plus **domain warping** for natural ridges.
 - `TerrainPreset` ScriptableObject: octaves, frequency, amplitude, warp strength, water level, tree density.
 - Biome presets: *Forest Hills*, *Desert Canyon*, *Snow Pass*, *Coastal*.
 - Features:
-  - [ ] Seed input + "Reroll" button (like picking a map tile in C:S)
-  - [ ] Water plane at water level; rivers optional later
+  - [x] Seed input + "Reroll" button (like picking a map tile in C:S)
+  - [x] Water plane at water level; rivers optional later
   - [ ] Scatter trees/rocks with Poisson-disc sampling; keep them clear of roads
-  - [ ] Plot boundary (fence or cliff) so the car can't leave
+  - [x] Plot boundary: the sea
 - **Style:** terrain renders as blueprint contour lines plus a grid. Add a contour-line pass to the sketch shader using height bands from world-space Y.
 
 ## 6. Road / track editor (Phase 2, the core)
@@ -238,6 +251,7 @@ _Last updated: 2026-12-18_
 
 - Current phase: **1 (random island)**
 - Done: Git set up; old track editor, scoring, `GameManager` and LeanTween removed; car test scene kept (`Assets/Scenes/Test.unity`)
+- Done: Phase 1 first version, random island with basic pixel textures, driven with the car without errors
 - In progress: —
 - Blockers: —
-- Next up: build the random island (Phase 1).
+- Next up: Phase 2. `RoadNetwork` data, then a road mesh on the island with the terrain flattened under it. First install `com.unity.splines`. Before that, confirm the suggestions in section 11 and whether pixelated 3D replaces the blueprint look.

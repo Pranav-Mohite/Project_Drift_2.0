@@ -1,0 +1,171 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6717196145253092236
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 650451247026915762}
+  - component: {fileID: 2137773439538015951}
+  - component: {fileID: 6249649832725943893}
+  m_Layer: 0
+  m_Name: Controller Inputs
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &650451247026915762
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6717196145253092236}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 10.83064, y: 249.71294, z: -204.86314}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2137773439538015951
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6717196145253092236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a48c9e3510359d4eb31fbea111fc64c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Controller_Mapping_NIS
+  joystickObj: {fileID: 0}
+  buttonObj: {fileID: 0}
+  ltObj: {fileID: 0}
+  rtObj: {fileID: 0}
+  maxAngle: 30
+  leftStick: {x: 0, y: 0}
+  rightStick: {x: 0, y: 0}
+  steerValue: 0
+  leftStickPressed: 0
+  rightStickPressed: 0
+  leftTrigger: 0
+  rightTrigger: 0
+  throttleValue: 0
+  throttleRaw: 0
+  buttonSouth: 0
+  buttonEast: 0
+  buttonWest: 0
+  buttonNorth: 0
+  leftShoulder: 0
+  rightShoulder: 0
+  startButton: 0
+  selectButton: 0
+  dpad: {x: 0, y: 0}
+  dpadUp: 0
+  dpadDown: 0
+  dpadLeft: 0
+  dpadRight: 0
+  _gamePadConnected: 0
+  onButtonSouthPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonSouthReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonEastPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonEastReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonWestPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonWestReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonNorthPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onButtonNorthReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onLeftShoulderPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onLeftShoulderReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onRightShoulderPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onRightShoulderReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onLeftStickPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onLeftStickReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onRightStickPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onRightStickReleased:
+    m_PersistentCalls:
+      m_Calls: []
+  onDpadUp:
+    m_PersistentCalls:
+      m_Calls: []
+  onDpadDown:
+    m_PersistentCalls:
+      m_Calls: []
+  onDpadLeft:
+    m_PersistentCalls:
+      m_Calls: []
+  onDpadRight:
+    m_PersistentCalls:
+      m_Calls: []
+  onStartPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  onSelectPressed:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &6249649832725943893
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6717196145253092236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
+  m_Actions: {fileID: -944628639613478452, guid: 38414858c83155d46a86a3d5cee1cc69, type: 3}
+  m_NotificationBehavior: 0
+  m_UIInputModule: {fileID: 0}
+  m_DeviceLostEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_DeviceRegainedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ControlsChangedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ActionEvents: []
+  m_NeverAutoSwitchControlSchemes: 0
+  m_DefaultControlScheme: 
+  m_DefaultActionMap: Player
+  m_SplitScreenIndex: -1
+  m_Camera: {fileID: 0}
