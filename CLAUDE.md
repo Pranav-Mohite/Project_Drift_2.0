@@ -13,14 +13,14 @@
 
 Drawing a stage from scratch is the same tool starting from an empty stage, so it comes later and for free.
 
-**Planned look: pixelated 3D** (reference: `Docs/pixel-look-reference.png`, style reference only, not our asset):
+**Art direction: pixel-art 3D, for the whole game including the road editor and UI** (decided 2026-12-18; reference: `Docs/pixel-look-reference.png`, style reference only, not our asset):
 
 - Low-poly shapes with chunky, hard-edged texture pixels
 - Dark outlines and saturated, mostly flat colours
 - Textures: small (32×32 or so), **Point filter, no compression**
 - Not built yet: try a low URP render scale with nearest-neighbour upscaling before writing a custom pass
 
-The earlier identity was a pencil-sketch car in a blueprint world. Whether pixelated 3D replaces it or the editor keeps a blueprint feel is still open (section 11).
+The old pencil-sketch and blueprint style is dropped. Don't bring it back.
 
 ## 2. What already exists (don't rewrite without asking)
 
@@ -29,8 +29,7 @@ The earlier identity was a pencil-sketch car in a blueprint world. Whether pixel
 | Car controller | ✅ Built, **needs tuning** | Custom Rigidbody physics, **no WheelColliders**. Handles drift. |
 | Combo scoring | ❌ To build | Old wall-distance scoring removed 2026-12-18; a new system replaces it |
 | Modular gymkhana track pieces | ⚠️ Not in this repo | Prefabs are in the old `Project_Drift` project (`Assets/Prefabs/Track Parts`) |
-| Pencil-sketch render pipeline | ⚠️ Not in this repo | `ScriptableRendererFeature` on the Unity 6 **Render Graph API** (`RecordRenderGraph`, `ContextContainer`, `AddRasterRenderPass`) |
-| Toon/Moebius shaders | ⚠️ Not in this repo | Inverted-hull outlines, crosshatch, Roberts Cross edges |
+| Pixel-art look | 🟡 Started | Terrain textures done. Outlines and low-resolution rendering still to build. The old `Project_Drift` has `Assets/Shaders/Outline.shadergraph`, which may be reusable |
 | Terrain generation | ✅ Built (first version) | Seeded island, see section 5 |
 | Road/track editor | ❌ To build | **Main focus** |
 | Surface-aware physics | ❌ To build | Connects roads to the car controller |
@@ -45,8 +44,6 @@ Existing scripts are in `Assets/Scripts` (no namespace, from the old project):
 - `Controller_Mapping_NIS.cs`: gamepad input (New Input System). Must be in every scene with the car.
 
 Keyboard driving still uses the old `Input` class, so **Active Input Handling must stay on Both**.
-
-> TODO (Pranav): where does the pencil-sketch renderer feature live? No script for it was found in the old `Project_Drift` project.
 
 ## 3. Tech stack and conventions
 
@@ -103,7 +100,7 @@ Original plan:
   - [x] Water plane at water level; rivers optional later
   - [ ] Scatter trees/rocks with Poisson-disc sampling; keep them clear of roads
   - [x] Plot boundary: the sea
-- **Style:** terrain renders as blueprint contour lines plus a grid. Add a contour-line pass to the sketch shader using height bands from world-space Y.
+- **Style:** pixel-art terrain textures, small and point-filtered. The planning grid is a simple pixel-style overlay, shown only while planning or editing.
 
 ## 6. Road / track editor (Phase 2, the core)
 
@@ -119,7 +116,7 @@ Original plan:
 - Route finding uses the fine height data, **not** the planning grid. Roads built from grid squares look blocky.
 - Starting limits: normal grade up to 12%, short stretches up to 20%; corner radius about 30 m for full-speed corners, tighter for hairpins.
 - **Snapping:** grid snap, angle snap (15°), and snap to existing nodes/segments to create junctions.
-- **Live preview mesh** in a ghost/blueprint material. Turn it red when invalid (too steep, too tight, crosses itself without a bridge).
+- **Live preview mesh** in a see-through pixel-style material. Turn it red when invalid (too steep, too tight, crosses itself without a bridge).
 - **Elevation control:** Page Up/Down or the scroll wheel raises/lowers nodes. Above-terrain spans automatically become bridges; below-terrain spans become cuts or tunnels.
 - Undo/redo with a command pattern over `RoadNetwork` operations.
 
@@ -163,12 +160,12 @@ Fields: `gripMultiplier`, `rollingResistance`, `lateralSlipMultiplier`, `width`,
 ### 6.6 Track logic
 - **Start/Finish:** player places a Start gate and a Finish gate (or the same gate for a loop circuit).
 - **Checkpoints:** auto-generated every N metres along the shortest valid path from start to finish. The player can add or move them manually.
-- **Validation (`TrackValidator`):** a path from start to finish exists, no segment exceeds max gradient, min turn radius is respected, and the track length is inside min/max. Show issues as blueprint-style annotations on the map.
+- **Validation (`TrackValidator`):** a path from start to finish exists, no segment exceeds max gradient, min turn radius is respected, and the track length is inside min/max. Show issues as pixel-art markers on the map.
 - **Budget mode (optional, very C:S):** each road type costs money per metre. Challenge mode = build the best stage under a budget.
 
 ### 6.7 Editor camera and UI
 - RTS camera: WASD pan, right-drag rotate, scroll zoom, edge pan optional. Clamp to the plot bounds.
-- Bottom toolbar of road types drawn as pencil icons; a side panel for segment properties.
+- Bottom toolbar of road types as pixel-art icons; a side panel for segment properties.
 - Readouts: track length, elevation change, estimated difficulty, cost.
 - **Test Drive button:** spawn the car at Start, or at the cursor position (hold Shift) for quick testing of one section.
 
@@ -207,7 +204,7 @@ The controller works but needs tuning. Approach:
 | 3 | Stage generator: grid start/finish, route, checkpoints, timer | **First playable.** Drive 10 random stages; most are fun |
 | 4 | Bezier road editing + section reroll | Full roll → drive → edit loop works |
 | 5 | Road types + per-wheel surface physics, VFX/audio | 3+ surfaces feel distinct |
-| 6 | Pixelated look pass | Game matches the reference style |
+| 6 | Pixel-art look pass: outlines, low-resolution rendering, UI | Game matches the reference style |
 | 7 | Car tuning profile + debug overlay | All values in an SO; overlay shows slip/forces |
 | 8 | Save/load + share codes | Tracks persist and can be shared |
 | 9 | Polish: undo/redo, validation UI, bridges, ramps, trailer, itch.io build | Playtest build is out |
@@ -216,12 +213,13 @@ If the stages in Phase 3 are dull, fix the generator before building the editor.
 
 **Vertical slice target:** finish Phases 1 → 4 first. One biome, three road types, a working loop. That slice is enough for the trailer and pitches.
 
-## 11. Decisions and open questions
+## 11. Decisions and suggestions
 
 **Decided (2026-12-18)**
 - [x] Game generates the island and the stage; the player edits it (idea 2).
 - [x] Road editing is Bezier points and handles.
 - [x] Build random terrain with basic textures first.
+- [x] Pixel-art 3D is the only art style. No pencil sketch, no blueprint.
 - [x] The car already handles normal mountain pass slopes (tested by Pranav).
 
 **Suggested by Claude, not confirmed yet**
@@ -231,9 +229,6 @@ If the stages in Phase 3 are dull, fix the generator before building the editor.
 - [ ] Time attack, then ghosts; no AI opponents
 - [ ] Budget as an optional mode, later
 - [ ] PC only
-
-**Open**
-- [ ] Does pixelated 3D fully replace the pencil-sketch/blueprint look, or does the editor keep a blueprint feel?
 
 ## 12. Rules for Claude when working on this repo
 
@@ -254,4 +249,4 @@ _Last updated: 2026-12-18_
 - Done: Phase 1 first version, random island with basic pixel textures, driven with the car without errors
 - In progress: —
 - Blockers: —
-- Next up: Phase 2. `RoadNetwork` data, then a road mesh on the island with the terrain flattened under it. First install `com.unity.splines`. Before that, confirm the suggestions in section 11 and whether pixelated 3D replaces the blueprint look.
+- Next up: Phase 2. `RoadNetwork` data, then a road mesh on the island with the terrain flattened under it. First install `com.unity.splines`. Before that, confirm the suggestions in section 11.
