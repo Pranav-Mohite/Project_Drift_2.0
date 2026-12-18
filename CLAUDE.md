@@ -4,13 +4,23 @@
 
 ## 1. What this game is
 
-**Project Drift** is a drift/rally racer from Nullborne Games, built in Unity 6 with URP. The new direction combines **Cities: Skylines-style building with rally racing**:
+**Project Drift** is a drift/rally racer from Nullborne Games, built in Unity 6 with URP. The new direction combines **a random rally stage generator with Bezier road editing** (decided 2026-12-18, "idea 2"):
 
-1. The player starts on a **randomly generated terrain plot** (hills, rivers, forest, flat areas).
-2. They **build their own rally stage** by drawing roads of different surface types across the terrain, like zoning roads in Cities: Skylines.
-3. They hit **Test Drive** and race their car on the track they built, then go back to editing. The loop is **build → drive → tweak**.
+1. The game generates a **random island** from a seed (mountains, valleys, coast). The sea is the natural boundary.
+2. The island is divided into a **planning grid**. The player (or the game) picks a start square and a finish square.
+3. The game **drafts a complete rally stage** between them that travels across the island and follows the land.
+4. The player **races it straight away**, then edits it: drag Bezier points and handles, or reroll a single section and keep the rest. The loop is **roll → drive → edit → drive**.
 
-**Visual identity (keep it):** "a concept sketch driving through its own engineering drawing." The pencil-sketch car sits in a blueprint-schematic world. The editor should feel like **drafting on blueprint paper**: grid overlays, dimension lines, and annotation-style UI. Edit mode and drive mode can share one look because the whole world is a drawing.
+Drawing a stage from scratch is the same tool starting from an empty stage, so it comes later and for free.
+
+**Planned look: pixelated 3D** (reference: `Docs/pixel-look-reference.png`, style reference only, not our asset):
+
+- Low-poly shapes with chunky, hard-edged texture pixels
+- Dark outlines and saturated, mostly flat colours
+- Textures: small (32×32 or so), **Point filter, no compression**
+- Not built yet: try a low URP render scale with nearest-neighbour upscaling before writing a custom pass
+
+The earlier identity was a pencil-sketch car in a blueprint world. Whether pixelated 3D replaces it or the editor keeps a blueprint feel is still open (section 11).
 
 ## 2. What already exists (don't rewrite without asking)
 
@@ -44,7 +54,7 @@ Keyboard driving still uses the old `Input` class, so **Active Input Handling mu
 - **Input:** New Input System.
 - **Math-heavy generation:** use `Unity.Mathematics` plus Burst/Jobs where it pays off (terrain noise, mesh generation). Get it correct first, then optimize.
 - **Data:** track and plot data are plain serializable C# classes saved as JSON. No scene-baked editor state.
-- **Namespaces:** `Nullborne.Drift.<Area>` (for example `.Car`, `.Terrain`, `.Editor`, `.Roads`, `.Race`).
+- **Namespaces:** `Nullborne.Drift.<Area>` (for example `.Car`, `.World`, `.Roads`, `.Race`). Don't use `.Terrain` or `.Editor`: they hide the Unity types with those names.
 - **Folders:** `Assets/_Project/{Scripts,Prefabs,Materials,Shaders,ScriptableObjects,Scenes}`.
 - **ScriptableObjects for tunables:** car tuning profiles, road type definitions, terrain generation presets. Designers should never edit code to change a number.
 - **Prefer composition:** small MonoBehaviours, with logic in plain C# classes where testable.
@@ -54,7 +64,8 @@ Keyboard driving still uses the old `Input` class, so **Active Input Handling mu
 
 ```
 GameModeManager  (Edit <-> Drive state machine)
- ├── PlotGenerator          → builds terrain from seed + preset
+ ├── IslandGenerator        → builds terrain from seed + preset
+ ├── StageGenerator         → start/finish squares → writes a route into RoadNetwork
  ├── TrackEditor            → tools: draw road, edit node, delete, place props
  │    ├── RoadNetwork       → graph of nodes + spline segments (pure data)
  │    ├── RoadMeshBuilder   → spline → mesh, per road type
@@ -64,7 +75,7 @@ GameModeManager  (Edit <-> Drive state machine)
  └── TrackSerializer        → JSON save/load (seed + road network)
 ```
 
-Key rule: **`RoadNetwork` is the single source of truth.** Meshes, colliders, terrain deformation and checkpoints are all *derived* from it and can be rebuilt at any time. This keeps undo/redo and save/load simple.
+Key rule: **`RoadNetwork` is the single source of truth.** The stage generator and the Bezier editor both write to it. Meshes, colliders, terrain deformation and checkpoints are all *derived* from it and can be rebuilt at any time. This keeps undo/redo and save/load simple.
 
 ## 5. Terrain plot generation (Phase 1)
 
@@ -84,8 +95,16 @@ Key rule: **`RoadNetwork` is the single source of truth.** Meshes, colliders, te
 ## 6. Road / track editor (Phase 2, the core)
 
 ### 6.1 Feel target: Cities: Skylines road tool
-- Click to place the start node, move the mouse to preview the curve live, click to place the next node. The road keeps chaining until right-click or Esc.
-- **Tool modes:** Straight, Curved (with a control point), Freeform (auto-smoothed), Upgrade (change the surface type of an existing segment), Delete, Move Node.
+- **One Bezier tool** (like a pen tool) instead of separate Straight/Curved/Freeform modes:
+  - Drag a point to move the road; drag its handles to change the curve.
+  - Click on the road to insert a point; delete points; click empty land to extend or draw a new road.
+  - Select a section and **reroll** it.
+- Handles stay in line with each other, so the road never kinks.
+- Edit from above: **height follows the land**, with a raise/lower control per point for exceptions.
+- The generator outputs **few points** (about one per 60–100 m), so a 3 km stage has about 30–50 to edit.
+- Other tools: Upgrade (change the surface type of a segment), Delete.
+- Route finding uses the fine height data, **not** the planning grid. Roads built from grid squares look blocky.
+- Starting limits: normal grade up to 12%, short stretches up to 20%; corner radius about 30 m for full-speed corners, tighter for hairpins.
 - **Snapping:** grid snap, angle snap (15°), and snap to existing nodes/segments to create junctions.
 - **Live preview mesh** in a ghost/blueprint material. Turn it red when invalid (too steep, too tight, crosses itself without a bridge).
 - **Elevation control:** Page Up/Down or the scroll wheel raises/lowers nodes. Above-terrain spans automatically become bridges; below-terrain spans become cuts or tunnels.
@@ -170,26 +189,38 @@ The controller works but needs tuning. Approach:
 
 | Phase | Deliverable | Done when |
 |---|---|---|
-| 0 | Car tuning profile + debug overlay | All values in an SO; overlay shows slip/forces |
-| 1 | Seeded terrain plot | Reroll gives varied, drivable terrain in under 2 s |
-| 2a | Road drawing (straight + curve), one road type | Can draw a connected road and drive on it |
-| 2b | Terrain deformation + road types + snapping | Roads flatten terrain; 4+ surface types |
-| 2c | Edit ↔ Drive loop, start/finish, checkpoints, timer | Full build → race → tweak loop works |
-| 3 | Per-wheel surface physics + VFX/audio | Surfaces feel distinct |
-| 4 | Save/load + share codes | Tracks persist and can be shared |
-| 5 | Polish: undo/redo, validation UI, budget mode, bridges, ramps | Feels like a real editor |
-| 6 | Trailer + playtest build on itch.io | 60–90 s trailer captured |
+| 1 | Seeded random island with basic pixel textures | Reroll gives varied, drivable islands in under 2 s |
+| 2 | `RoadNetwork` + road mesh + terrain flattening, one road type | Can drive on a road across the island |
+| 3 | Stage generator: grid start/finish, route, checkpoints, timer | **First playable.** Drive 10 random stages; most are fun |
+| 4 | Bezier road editing + section reroll | Full roll → drive → edit loop works |
+| 5 | Road types + per-wheel surface physics, VFX/audio | 3+ surfaces feel distinct |
+| 6 | Pixelated look pass | Game matches the reference style |
+| 7 | Car tuning profile + debug overlay | All values in an SO; overlay shows slip/forces |
+| 8 | Save/load + share codes | Tracks persist and can be shared |
+| 9 | Polish: undo/redo, validation UI, bridges, ramps, trailer, itch.io build | Playtest build is out |
 
-**Vertical slice target:** finish Phases 0 → 2c first. One biome, three road types, a working loop. That slice is enough for the trailer and pitches.
+If the stages in Phase 3 are dull, fix the generator before building the editor.
 
-## 11. Open questions (decide before building)
+**Vertical slice target:** finish Phases 1 → 4 first. One biome, three road types, a working loop. That slice is enough for the trailer and pitches.
 
-- [ ] Circuit only, point-to-point only, or both?
-- [ ] Junctions/branching roads allowed, or a single path only (much simpler)?
-- [ ] Is budget a core mechanic or an optional challenge mode?
-- [ ] Plot size: one fixed size, or unlockable larger plots?
-- [ ] Is there an AI opponent or just time attack + ghosts? (Time attack is recommended for scope.)
-- [ ] Platform: PC only? (It affects editor controls.)
+## 11. Decisions and open questions
+
+**Decided (2026-12-18)**
+- [x] Game generates the island and the stage; the player edits it (idea 2).
+- [x] Road editing is Bezier points and handles.
+- [x] Build random terrain with basic textures first.
+- [x] The car already handles normal mountain pass slopes (tested by Pranav).
+
+**Suggested by Claude, not confirmed yet**
+- [ ] Point-to-point stages first, circuits later
+- [ ] Single path only, no junctions
+- [ ] About 1 km of land and 2.5–4 km stages (about 1.5–2 minutes at 30 m/s)
+- [ ] Time attack, then ghosts; no AI opponents
+- [ ] Budget as an optional mode, later
+- [ ] PC only
+
+**Open**
+- [ ] Does pixelated 3D fully replace the pencil-sketch/blueprint look, or does the editor keep a blueprint feel?
 
 ## 12. Rules for Claude when working on this repo
 
@@ -205,8 +236,8 @@ The controller works but needs tuning. Approach:
 
 _Last updated: 2026-12-18_
 
-- Current phase: **0 (tuning setup) / 1 (terrain)**
+- Current phase: **1 (random island)**
 - Done: Git set up; old track editor, scoring, `GameManager` and LeanTween removed; car test scene kept (`Assets/Scenes/Test.unity`)
 - In progress: —
 - Blockers: —
-- Next up: Choose generator-first or editor-first, then create `CarTuningProfile` and start `PlotGenerator`.
+- Next up: build the random island (Phase 1).
