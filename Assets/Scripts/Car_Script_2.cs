@@ -996,7 +996,6 @@ public class Car_Script_2 : MonoBehaviour
         {
             rb.isKinematic = true;
             soundsObj.SetActive(false);
-            GameManager.Instance.LevelEnd();
         }
     }
 
