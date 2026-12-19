@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 456ee4f85e734aa44917d16031ccca68, type: 3}
+  m_Name: TougeMountain
+  m_EditorClassIdentifier: Assembly-CSharp::Nullborne.Drift.World.TerrainPreset
+  plotSize: 3000
+  seaDepth: 30
+  hillHeight: 45
+  mountainHeight: 60
+  peakHeight: 400
+  featureSize: 480
+  octaves: 5
+  roughness: 0.35
+  warp: 90
+  coastRoughness: 0.22
+  beachHeight: 5
+  snowHeight: 340
+  rockSlope: 30
+  erosion: 0.08
+  valleyWidth: 0.6
+  wildErosion: 0.25

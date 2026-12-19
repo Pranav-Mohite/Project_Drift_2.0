@@ -4,14 +4,15 @@
 
 ## 1. What this game is
 
-**Project Drift** is a drift/rally racer from Nullborne Games, built in Unity 6 with URP. The new direction combines **a random rally stage generator with Bezier road editing** (decided 2026-12-18, "idea 2"):
+**Project Drift** is an **arcade touge drift racer** from Nullborne Games, built in Unity 6 with URP (direction changed from rally on 2026-12-19). Inspired by Initial D: drifting down mountain passes to Eurobeat.
 
-1. The game generates a **random island** from a seed (mountains, valleys, coast). The sea is the natural boundary.
-2. The island is divided into a **planning grid**. The player (or the game) picks a start square and a finish square.
-3. The game **drafts a complete rally stage** between them that travels across the island and follows the land.
-4. The player **races it straight away**, then edits it: drag Bezier points and handles, or reroll a single section and keep the rest. The loop is **roll → drive → edit → drive**.
+- **Arcade, not sim.** Drifting is the main mechanic, the player controls it, and the handbrake is the player's best friend.
+- **Wide, forgiving roads** (about 20 m), not realistic narrow passes.
+- The game generates a mountain and a downhill pass. Players can later edit and share it.
+- **Music:** the level lasts as long as the song, and the track lights react to the beat. No beat-timing bonus. An endless mode is planned.
+- **Never ship or commit Initial D songs, names or logos** (copyright). Use original or licensed Eurobeat, and rename the AE86 before release.
 
-Drawing a stage from scratch is the same tool starting from an empty stage, so it comes later and for free.
+Sections 5 to 9 were written for the rally version. Where they disagree with this section or section 10, this section and section 10 win.
 
 **Art direction: pixel-art 3D, for the whole game including the road editor and UI** (decided 2026-12-18; reference: `Docs/pixel-look-reference.png`, style reference only, not our asset):
 
@@ -26,12 +27,14 @@ The old pencil-sketch and blueprint style is dropped. Don't bring it back.
 
 | System | State | Notes |
 |---|---|---|
-| Car controller | ✅ Built, **needs tuning** | Custom Rigidbody physics, **no WheelColliders**. Handles drift. |
+| Car controller | ✅ Feel approved 2026-12-19: original script, no clamp, one fix | Custom Rigidbody physics, **no WheelColliders**. Tune again after playtests |
+| Beat lights | ✅ Built, switched off | `Music/BeatLights.cs` + `Song` asset. `Beat Lights` object in `Test.unity`, with a generated placeholder loop |
 | Combo scoring | ❌ To build | Old wall-distance scoring removed 2026-12-18; a new system replaces it |
 | Modular gymkhana track pieces | ⚠️ Not in this repo | Prefabs are in the old `Project_Drift` project (`Assets/Prefabs/Track Parts`) |
 | Pixel-art look | 🟡 Started | Terrain textures done. Outlines and low-resolution rendering still to build. The old `Project_Drift` has `Assets/Shaders/Outline.shadergraph`, which may be reusable |
 | Terrain generation | ✅ Built (first version) | Seeded island, see section 5 |
-| Road/track editor | ❌ To build | **Main focus** |
+| Mountain pass generation | ✅ Built (first version) | Scene `Mountain_Pass.unity`, see section 10 |
+| Road/track editor | ❌ To build | Edits `RoadPath` points |
 | Surface-aware physics | ❌ To build | Connects roads to the car controller |
 | Save/load tracks | ❌ To build | |
 
@@ -42,6 +45,16 @@ Existing scripts are in `Assets/Scripts` (no namespace, from the old project):
 - `Vehicle_SFX_2.cs`: engine and skid audio.
 - `Camera_Follow.cs`: camera rig. Needs the `camFollow` tag; the car needs the `Player` tag.
 - `Controller_Mapping_NIS.cs`: gamepad input (New Input System). Must be in every scene with the car.
+
+**Car feel, settled with Pranav (don't change without asking):**
+
+- `Car_Script_2.cs` and the AE86 prefab values are Pranav's **original** (restored 2026-12-19 at his request), with one fix: `maxSteerValue` changes side when the car swings into the opposite slide, so counter-steering keeps its weight there. `oppositeSlideWeight` 0.6 was approved as just right (0.1 felt weightless, 1 too heavy). Pranav also set `latFriction` to 0.175 (original 0.125). No drift clamp. Don't rework them. Only the unused Visual Scripting import and the `GameManager` call are left out, because this project has neither.
+- Tuned versions were tried and dropped; the last one is in Git at `4c0567b`.
+- Drifts start with the handbrake, or by themselves above 45 m/s at full steering. Holding full stick spins the car.
+- Top speed about 48 m/s.
+- Camera values are the ones Pranav set in the Test scene, now on the prefab: 7 m back, 4 m up, `followSmooth` 12, turn speed 8, 3 in drifts.
+- Known: lifting off takes about 0.7 s to act (`throttleSpeed` 1.5), which makes corners run wide.
+- Test track: `Test Track` in `Assets/Scenes/Test.unity`, 1.7 km, 20 m wide, with 28–34 m hairpins.
 
 Keyboard driving still uses the old `Input` class, so **Active Input Handling must stay on Both**.
 
@@ -195,27 +208,56 @@ The controller works but needs tuning. Approach:
 - Later: track share codes (Base64 of the compressed JSON), so tracks can be shared in Discord without a backend.
 - Ghost replay of the best lap (record transform samples at 20 Hz).
 
-## 10. Phased roadmap
+## 10. Track generation plan (steps 1 to 3 built)
 
-| Phase | Deliverable | Done when |
+**Built (2026-12-19).** Scene `Assets/Scenes/Mountain_Pass.unity`, press Play. The panel has the seed, Reroll, Back to start and a **road width slider** (10–30 m). Changing the width keeps the same route. A **road length slider** goes from the normal pass (4 to 5 km) to one that winds around the ridges (6 to 7.5 km) with as many hairpins; the `long...` fields in `MountainRoad.asset` set the long end.
+
+- `Roads/RoadPath.cs`: the road as editable Bezier points (plain data). Everything else is built from it.
+- `Roads/RouteGenerator.cs`: walks from the summit to the coast. Long runs follow the hillside, so the bends come from its ridges and valleys; hairpins come in groups of 3 to 5 where it gets steep. Routes that need cuts over `maxCut` (30 m) are rejected. When it gets stuck it goes back a little and tries another way.
+- `World/IslandShape.cs` `Erode`: simulated rain carves branching ridges and valleys (`erosion`, `valleyWidth` in the terrain preset; 0 = off, as in `Random_Terrain`). The road is planned on this gentle version; `RoadGround.Blend` then swaps in much rougher land (`wildErosion`) from 60 m away from the road. Each hairpin uses about 17 m of height, so drop limits length and hairpin count. Steeper mountains look better but leave no room for a 20 m road.
+- **Mountain and road look approved by Pranav (2026-12-19).** Don't change `TougeMountain.asset` or `MountainRoad.asset` without asking.
+- **No regular S-bends** (Pranav, 2026-12-19: they feel unnatural). Road and terrain must go hand in hand. Real references: Irohazaka (Route 120) and Gunma Route 251.
+- `Roads/RoadGround.cs`: cuts the road into the hillside from the untouched heights.
+- `Roads/RoadBuilder.cs`: surface, lines, guardrails. The car slides along the slippery walls and keeps its speed.
+- `World/IslandGenerator.cs` runs it all when its `road` field is set; `Random_Terrain` leaves it empty.
+- Tune `ScriptableObjects/MountainRoad.asset` and `TougeMountain.asset`, then run **Tools > Drift > Check Roads**.
+
+**Goal:** press a button and get a new downhill mountain pass that's fun to drift, with a start and a finish.
+
+**Road targets**
+
+| | Target | Why |
 |---|---|---|
-| 1 | Seeded random island with basic pixel textures | Reroll gives varied, drivable islands in under 2 s |
-| 2 | `RoadNetwork` + road mesh + terrain flattening, one road type | Can drive on a road across the island |
-| 3 | Stage generator: grid start/finish, route, checkpoints, timer | **First playable.** Drive 10 random stages; most are fun |
-| 4 | Bezier road editing + section reroll | Full roll → drive → edit loop works |
-| 5 | Road types + per-wheel surface physics, VFX/audio | 3+ surfaces feel distinct |
-| 6 | Pixel-art look pass: outlines, low-resolution rendering, UI | Game matches the reference style |
-| 7 | Car tuning profile + debug overlay | All values in an SO; overlay shows slip/forces |
-| 8 | Save/load + share codes | Tracks persist and can be shared |
-| 9 | Polish: undo/redo, validation UI, bridges, ramps, trailer, itch.io build | Playtest build is out |
+| Width | 20 m | Forgiving |
+| Length | at least 4 km | Pranav wants every level to last 2 minutes or more |
+| Corners | 13 to 18 hairpins in groups, with natural bends between | Like real passes |
+| Hairpins | 46–58 m across | The original car needs room |
+| Slope | about 4% on runs, 5.5% in hairpin groups, up to 12% | Longer road from the same height |
+| Surface | Tarmac only | Other surfaces later |
 
-If the stages in Phase 3 are dull, fix the generator before building the editor.
+The mountain is a 3 km plot with a drop of 330–400 m. A new mountain takes about 2 to 2.5 s.
 
-**Vertical slice target:** finish Phases 1 → 4 first. One biome, three road types, a working loop. That slice is enough for the trailer and pitches.
+**Steps**
+
+| Step | Build | Done when |
+|---|---|---|
+| 1 | One hand-placed road: curve points → mesh, collider, flattened ground, guardrails | You can drift down it (new car feel is untested on slopes) |
+| 2 | Touge mountain: an island preset with one tall main peak | There's room for a full pass |
+| 3 | Random routes: summit start to a finish near the coast, from sweepers, 90s and hairpin chains that follow the slope | Every seed gives a complete road |
+| 4 | Quality check: several routes per seed, reject overlaps and steep ones, keep the best mix of corners | 10 driven, most are fun |
+| 5 | A complete run: start, finish, timer, quick restart | Ready for playtesters |
+
+**Later:** Eurobeat and beat lights, endless mode, Bezier editing and sharing, rival ghosts, pixel-art look pass, car tuning from playtests. Save roads as editable curve points from step 1, so the editor needs no rebuild.
+
+**Risks:** a 20 m road cuts deep into steep hillsides, so hairpins need gentler ground. Roads may feel the same; step 4 must catch that before more is built.
+
+**Still to confirm**
+- Guardrails currently let the car keep going, and the pass is downhill only. Pranav has not confirmed either yet.
 
 ## 11. Decisions and suggestions
 
 **Decided (2026-12-18)**
+- [x] 2026-12-19: arcade touge drift racer instead of rally; see section 1.
 - [x] Game generates the island and the stage; the player edits it (idea 2).
 - [x] Road editing is Bezier points and handles.
 - [x] Build random terrain with basic textures first.
@@ -225,7 +267,6 @@ If the stages in Phase 3 are dull, fix the generator before building the editor.
 **Suggested by Claude, not confirmed yet**
 - [ ] Point-to-point stages first, circuits later
 - [ ] Single path only, no junctions
-- [ ] About 1 km of land and 2.5–4 km stages (about 1.5–2 minutes at 30 m/s)
 - [ ] Time attack, then ghosts; no AI opponents
 - [ ] Budget as an optional mode, later
 - [ ] PC only
@@ -242,11 +283,11 @@ If the stages in Phase 3 are dull, fix the generator before building the editor.
 
 ## 13. Status
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
-- Current phase: **1 (random island)**
-- Done: Git set up; old track editor, scoring, `GameManager` and LeanTween removed; car test scene kept (`Assets/Scenes/Test.unity`)
-- Done: Phase 1 first version, random island with basic pixel textures, driven with the car without errors
+- Current phase: **track generation**, steps 1 to 3 have a first version (section 10)
+- Done: random island (first version), car feel, camera, beat lights, test track
 - In progress: —
 - Blockers: —
-- Next up: Phase 2. `RoadNetwork` data, then a road mesh on the island with the terrain flattened under it. First install `com.unity.splines`. Before that, confirm the suggestions in section 11.
+- To check: frame rate in `Mountain_Pass` (about 29 fps measured with Unity in the background, target 60), and a full drive of a long road.
+- Next up: section 10, step 5 (start, finish, timer, quick restart).

@@ -9,7 +9,8 @@ namespace Nullborne.Drift.World
         public const int Sand = 0, Grass = 1, Rock = 2, Snow = 3, LayerCount = 4;
 
         /// <summary>Heights from 0 (sea floor) to 1 (preset.TotalHeight).</summary>
-        public static float[,] Heights(int seed, TerrainPreset p, int resolution)
+        /// <param name="wild">Use the stronger erosion meant for land away from the road.</param>
+        public static float[,] Heights(int seed, TerrainPreset p, int resolution, bool wild = false)
         {
             var rng = new System.Random(seed);
             // Mathf.PerlinNoise repeats every 256 units, so larger offsets add nothing.
@@ -34,10 +35,13 @@ namespace Nullborne.Drift.World
 
                     float ridge = 1 - Mathf.Abs(Fbm(wx, wz, size, ridges, p.octaves, p.roughness) * 2 - 1);
                     float mountains = ridge * ridge * Smooth(0.35f, 0.65f, Noise(wx, wz, size * 1.5f, range)) * Smooth(0.35f, 1, land); // the gaps become passes
-                    float inland = p.LandBase + Fbm(wx, wz, size, hills, p.octaves, p.roughness) * p.hillHeight + mountains * p.mountainHeight;
+                    float inland = p.LandBase + Fbm(wx, wz, size, hills, p.octaves, p.roughness) * p.hillHeight + mountains * p.mountainHeight
+                        + Mathf.Clamp01(1 - distance / 0.9f) * p.peakHeight;
                     heights[zi, xi] = inland * land / p.TotalHeight;
                 }
             });
+            float erosion = wild ? p.wildErosion : p.erosion;
+            if (erosion > 0) Erode(heights, p, erosion, rng);
             return heights;
         }
 
@@ -88,6 +92,86 @@ namespace Nullborne.Drift.World
                 best = new Vector3(x, 0, z) * (p.plotSize / last) + Vector3.up * (max * p.TotalHeight - p.seaDepth);
             }
             return best;
+        }
+
+        /// <summary>Lets rain run down the land and cut branching valleys into it. The ridges between them keep their height.</summary>
+        static void Erode(float[,] heights, TerrainPreset p, float erosion, System.Random rng)
+        {
+            // Worked out on a coarse grid, then the change is added smoothly to the fine one.
+            int fine = heights.GetLength(0), stride = Mathf.Max(1, (fine - 1) / 128), n = (fine - 1) / stride + 1;
+            float sea = p.seaDepth;
+            var before = new float[n * n];
+            for (int i = 0; i < before.Length; i++) before[i] = heights[i / n * stride, i % n * stride] * p.TotalHeight;
+            var land = (float[])before.Clone();
+            var chance = new float[n * n * 9]; // uneven ground, so water doesn't run in straight lines along the grid
+            for (int i = 0; i < chance.Length; i++) chance[i] = 0.4f + (float)rng.NextDouble();
+            var settled = new float[n * n];
+            var keys = new float[n * n];
+            var order = new int[n * n];
+            var lowest = new int[n * n]; // the neighbour the water runs to
+            var water = new float[n * n];
+            for (int round = 0; round < 30; round++)
+            {
+                Parallel.For(1, n - 1, z =>
+                {
+                    for (int i = z * n + 1; i < z * n + n - 1; i++)
+                    {
+                        float steepest = 0;
+                        lowest[i] = i;
+                        for (int dz = -1; dz <= 1; dz++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int to = i + dz * n + dx;
+                            float drop = (land[i] - land[to]) * (dx != 0 && dz != 0 ? 0.7071f : 1) * chance[i * 9 + dz * 3 + dx + 4];
+                            if (drop > steepest) { steepest = drop; lowest[i] = to; }
+                        }
+                    }
+                });
+                for (int i = 0; i < order.Length; i++) { order[i] = i; keys[i] = land[i]; water[i] = 1; }
+                System.Array.Sort(keys, order);
+                for (int k = order.Length - 1; k >= 0; k--) // from the top down, collect water
+                {
+                    int i = order[k];
+                    if (land[i] > sea && lowest[i] != i) water[lowest[i]] += water[i];
+                }
+                foreach (int i in order) // from the sea up, cut towards the land below
+                {
+                    if (land[i] <= sea || lowest[i] == i) continue;
+                    float cut = erosion * Mathf.Sqrt(Mathf.Max(0, water[i] - 1 - p.valleyWidth * 12)); // slopes shed water, streams cut
+                    land[i] = (land[i] + 0.1f * (before[i] - land[i]) + cut * land[lowest[i]]) / (1 + cut);
+                }
+                System.Array.Copy(land, settled, land.Length); // loose ground slides a little
+                for (int z = 1; z < n - 1; z++)
+                for (int i = z * n + 1; i < z * n + n - 1; i++)
+                    if (land[i] > sea) settled[i] += p.valleyWidth * ((land[i - 1] + land[i + 1] + land[i - n] + land[i + n]) / 4 - land[i]);
+                (land, settled) = (settled, land);
+            }
+
+            var change = new float[n * n];
+            for (int i = 0; i < change.Length; i++) change[i] = land[i] - before[i];
+            Parallel.For(0, fine, z =>
+            {
+                var row = new float[n];
+                for (int d = -1; d <= 2; d++)
+                {
+                    int from = Mathf.Clamp(z / stride + d, 0, n - 1) * n;
+                    float weight = Spline((float)(z % stride) / stride - d);
+                    for (int i = 0; i < n; i++) row[i] += change[from + i] * weight;
+                }
+                for (int x = 0; x < fine; x++)
+                {
+                    float sum = 0;
+                    for (int d = -1; d <= 2; d++) sum += row[Mathf.Clamp(x / stride + d, 0, n - 1)] * Spline((float)(x % stride) / stride - d);
+                    heights[z, x] = Mathf.Clamp01(heights[z, x] + sum / p.TotalHeight);
+                }
+            });
+        }
+
+        /// <summary>Cubic B-spline weight: a smooth blend without visible grid creases.</summary>
+        static float Spline(float t)
+        {
+            t = Mathf.Abs(t);
+            return t < 1 ? 2 / 3f - t * t + t * t * t / 2 : t < 2 ? (2 - t) * (2 - t) * (2 - t) / 6 : 0;
         }
 
         static float Noise(float x, float z, float size, Vector2 offset) => Mathf.PerlinNoise(x / size + offset.x, z / size + offset.y);

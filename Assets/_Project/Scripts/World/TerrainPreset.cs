@@ -10,6 +10,14 @@ namespace Nullborne.Drift.World
         [Min(1)] public float seaDepth = 30;
         [Min(0)] public float hillHeight = 45;
         [Min(0)] public float mountainHeight = 120;
+        [Tooltip("One main mountain in the middle of the island, for mountain passes. 0 = none.")]
+        [Min(0)] public float peakHeight = 0;
+        [Tooltip("How strongly rain carves valleys and ridges into the land. 0 = smooth, 0.1 = deep valleys.")]
+        [Range(0, 0.5f)] public float erosion = 0;
+        [Tooltip("The same, but for land well away from the road. Too steep to build on, so it can be much wilder.")]
+        [Range(0, 0.5f)] public float wildErosion = 0;
+        [Tooltip("Higher = fewer, wider valleys with softer sides.")]
+        [Range(0, 1)] public float valleyWidth = 0.5f;
 
         [Header("Shape")]
         [Tooltip("Distance between hills, in metres. Larger = gentler land.")]
@@ -31,7 +39,7 @@ namespace Nullborne.Drift.World
         [Range(0, 90)] public float rockSlope = 34;
 
         const float ShoreHeight = 2;
-        public float TotalHeight => seaDepth + ShoreHeight + hillHeight + mountainHeight;
+        public float TotalHeight => seaDepth + ShoreHeight + hillHeight + mountainHeight + peakHeight;
         public float LandBase => seaDepth + ShoreHeight;
     }
 }

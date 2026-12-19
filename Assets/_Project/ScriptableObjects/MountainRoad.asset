@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fb7380d687cc24418b354d956480e53, type: 3}
+  m_Name: MountainRoad
+  m_EditorClassIdentifier: Assembly-CSharp::Nullborne.Drift.Roads.RoadSettings
+  width: 20
+  minWidth: 10
+  maxWidth: 30
+  slope: 0.038
+  steepestSlope: 0.12
+  minHairpinRadius: 23
+  maxHairpinRadius: 29
+  minCornerRadius: 32
+  minLeg: 350
+  maxLeg: 900
+  minLength: 4000
+  maxLength: 7000
+  groundBlend: 35
+  railHeight: 0.9
+  wallHeight: 4
+  minGroup: 3
+  maxGroup: 5
+  minGroupLeg: 80
+  maxGroupLeg: 220
+  maxCut: 30
+  groupSlope: 0.055
+  wander: 9
+  longSlope: 0.005
+  longMinLeg: 1000
+  longMaxLeg: 2000
+  longMinLength: 6000
+  longMaxLength: 20000
+  longGroupSlope: 0.02
