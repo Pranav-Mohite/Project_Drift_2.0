@@ -16,6 +16,17 @@ public class Camera_Follow : MonoBehaviour
     public bool fixedCamera;
     public bool followCar;
 
+    [Header("Sense of speed")]
+    [Tooltip("Speed (m/s) where the wider view is at full strength.")]
+    [Min(1)] public float fastSpeed = 50;
+    [Tooltip("Degrees added to the view at full strength.")]
+    public float speedFov = 28;
+
+    Camera[] cameras;
+    float[] baseFov;
+    Vector3[] basePos;
+    float speedAmount;
+
     void Start()
     {
         // Isometric offset
@@ -27,6 +38,10 @@ public class Camera_Follow : MonoBehaviour
 
         followCar = true;
         car = target.GetComponent<Car_Script_2>();
+
+        cameras = GetComponentsInChildren<Camera>();
+        baseFov = System.Array.ConvertAll(cameras, c => c.fieldOfView);
+        basePos = System.Array.ConvertAll(cameras, c => c.transform.localPosition);
     }
 
     void Update()
@@ -70,6 +85,22 @@ public class Camera_Follow : MonoBehaviour
             }
 
             //transform.rotation = target.rotation;
+        }
+
+        SpeedEffects();
+    }
+
+    void SpeedEffects()
+    {
+        speedAmount = Mathf.Lerp(speedAmount, Mathf.Clamp01(car.currentSpeed / fastSpeed), 4 * Time.deltaTime);
+        float strong = speedAmount * speedAmount; // barely there when slow, builds quickly when fast
+
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            float fov = baseFov[i] + speedFov * strong;
+            cameras[i].fieldOfView = fov;
+            // Moves in as the view widens, so the car stays the same size on screen.
+            cameras[i].transform.localPosition = basePos[i] * (Mathf.Tan(baseFov[i] * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad));
         }
     }
 }

@@ -25952,7 +25952,7 @@ Rigidbody:
   m_GameObject: {fileID: 7434105839481542762}
   serializedVersion: 5
   m_Mass: 900
-  m_LinearDamping: 0.5
+  m_LinearDamping: 0.48
   m_AngularDamping: 1
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
@@ -26066,14 +26066,14 @@ MonoBehaviour:
   speed01: 0
   moveSpeed: 80
   reverseSpeed: 20
-  stepSize: 0.25
+  stepSize: 0.1
   steerSpeed: 10
   throttleSpeed: 1.5
   turnSpeed: 5
-  driftTurnSpeed: 5
-  maxDriftTurnSpeed: 10
+  driftTurnSpeed: 8
+  maxDriftTurnSpeed: 12
   downForce: 25
-  latFriction: 0.125
+  latFriction: 0.6
   jumpSpeed: 20
   maxFrontMultiplier: 0.25
   maxRearMultiplier: 1.5
@@ -26084,7 +26084,7 @@ MonoBehaviour:
   pitchTorque: 25
   rollTorque: 25
   rearOffset: 1
-  maxAngleOfDrift: 30
+  maxAngleOfDrift: 60
   angleOfDrift: 0
   currTurnSpeed: 0
   maxSteerValue: 0
@@ -26093,6 +26093,11 @@ MonoBehaviour:
   normalGrip: 10
   handBrakeGrip: 4
   driftToNormalGripTime: 2
+  breakaway: 26
+  breakawaySpeed: 30
+  driftPower: 1
+  handBrakeAngle: 80
+  handBrakePower: 0.3
   drift: 0
   restLength: 0.175
   springStrength: 20000

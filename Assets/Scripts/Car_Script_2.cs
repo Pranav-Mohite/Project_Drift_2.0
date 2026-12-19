@@ -90,7 +90,8 @@ public class Car_Script_2 : MonoBehaviour
     public float variableLimitMin, variableLimitMax;
     public float pitchTorque, rollTorque;
     public float rearOffset;
-    public float maxAngleOfDrift;
+    [Tooltip("Slide angle at full stick, in degrees. Half stick gives half the angle.")]
+    [Min(1)] public float maxAngleOfDrift = 50f;
     public float angleOfDrift;
 
     float setAngle;
@@ -112,6 +113,16 @@ public class Car_Script_2 : MonoBehaviour
     public float normalGrip = 12f;
     public float handBrakeGrip = 2;
     public float driftToNormalGripTime = 3f;
+    [Tooltip("Cornering force (speed x turn rate, m/s2) that starts a drift without the handbrake. Lower = slides sooner.")]
+    public float breakaway = 26f;
+    [Tooltip("Below this speed (m/s) only the handbrake starts a drift.")]
+    public float breakawaySpeed = 30f;
+    [Tooltip("Engine power at the full slide angle. 1 = the same as gripping.")]
+    public float driftPower = 2f;
+    [Tooltip("Slide angle at full stick while the handbrake is held mid-drift, in degrees. Higher = tighter hairpins.")]
+    [Min(1)] public float handBrakeAngle = 80f;
+    [Tooltip("Share of engine power left while the handbrake is held mid-drift.")]
+    [Range(0, 1)] public float handBrakePower = 0.3f;
 
     public bool drift;
 
@@ -547,7 +558,13 @@ public class Car_Script_2 : MonoBehaviour
         {
             steerValue = Mathf.MoveTowards(steerValue, steerTarget, steerSpeed * Time.deltaTime);
 
-            if (steerValue > 0.95f && (maxSteerValue >= 0.1f))
+            if (steerValue * maxSteerValue < 0 && Mathf.Abs(steerValue) > 0.1f)
+            {
+                // Counter-steering releases the slide, then lets it build the other way.
+                maxSteerValue = Mathf.Lerp(maxSteerValue, 0f, 10f * Time.deltaTime);
+                if (Mathf.Abs(maxSteerValue) < 0.1f) maxSteerValue = 0.1f * Mathf.Sign(steerValue);
+            }
+            else if (steerValue > 0.95f && (maxSteerValue >= 0.1f))
             {
                 maxSteerValue = Mathf.Lerp(maxSteerValue, 1f, 10f * Time.deltaTime);
                 //Debug.Log("Right");
@@ -628,18 +645,23 @@ public class Car_Script_2 : MonoBehaviour
 
                 currTurnSpeed = Mathf.Lerp(currTurnSpeed, maxDriftTurnSpeed, 2 * Time.deltaTime);
 
+                // The stick sets the slide angle: steering further in fades out at that angle, then pushes back, so it settles instead of spinning.
+                float stickAngle = (handBrake ? handBrakeAngle : maxAngleOfDrift) * Mathf.Max(0.2f, Mathf.Abs(steerValue));
+                bool intoSlide = (maxSteerValue + steerValue) * angleOfDrift > 0;
+                float hold = intoSlide ? Mathf.Clamp(1 - Mathf.Abs(angleOfDrift) / stickAngle, -1, 1) : 1;
+                float front = frontWheelDriftMultiplier * hold, rear = rearWheelDriftMultiplier * hold;
 
-                rb.AddForceAtPosition(-constTurnForceFL * frontWheelDriftMultiplier, wheelMeshes[0].position);
-                rb.AddForceAtPosition(-constTurnForceFR * frontWheelDriftMultiplier, wheelMeshes[1].position);
+                rb.AddForceAtPosition(-constTurnForceFL * front, wheelMeshes[0].position);
+                rb.AddForceAtPosition(-constTurnForceFR * front, wheelMeshes[1].position);
 
-                rb.AddForceAtPosition(constTurnForceRL * rearWheelDriftMultiplier, wheelMeshes[2].position);
-                rb.AddForceAtPosition(constTurnForceRR * rearWheelDriftMultiplier, wheelMeshes[3].position);
+                rb.AddForceAtPosition(constTurnForceRL * rear, wheelMeshes[2].position);
+                rb.AddForceAtPosition(constTurnForceRR * rear, wheelMeshes[3].position);
 
-                rb.AddForceAtPosition(-turnForceFL * frontWheelDriftMultiplier, wheelMeshes[0].position);
-                rb.AddForceAtPosition(-turnForceFR * frontWheelDriftMultiplier, wheelMeshes[1].position);
+                rb.AddForceAtPosition(-turnForceFL * front, wheelMeshes[0].position);
+                rb.AddForceAtPosition(-turnForceFR * front, wheelMeshes[1].position);
 
-                rb.AddForceAtPosition(turnForceRL * rearWheelDriftMultiplier, wheelMeshes[2].position);
-                rb.AddForceAtPosition(turnForceRR * rearWheelDriftMultiplier, wheelMeshes[3].position);
+                rb.AddForceAtPosition(turnForceRL * rear, wheelMeshes[2].position);
+                rb.AddForceAtPosition(turnForceRR * rear, wheelMeshes[3].position);
             }
             else
             {
@@ -731,8 +753,10 @@ public class Car_Script_2 : MonoBehaviour
 
         if (drift)
         {
-            rb.AddForceAtPosition(moveForceRL / 1.15f, wheelMeshes[2].position + forwardForceLoc, ForceMode.Force);
-            rb.AddForceAtPosition(moveForceRR / 1.15f, wheelMeshes[3].position + forwardForceLoc, ForceMode.Force);
+            // Scaled by angle, so a shallow slide is never faster than gripping.
+            float power = Mathf.Lerp(1, driftPower, Mathf.Abs(angleOfDrift) / maxAngleOfDrift) * (handBrake ? handBrakePower : 1);
+            rb.AddForceAtPosition(moveForceRL * power, wheelMeshes[2].position + forwardForceLoc, ForceMode.Force);
+            rb.AddForceAtPosition(moveForceRR * power, wheelMeshes[3].position + forwardForceLoc, ForceMode.Force);
         }
         else
         {
@@ -850,7 +874,8 @@ public class Car_Script_2 : MonoBehaviour
         //    driftToNormalGripTime * Time.fixedDeltaTime
         //);
 
-        if (currentSpeed > 45 && Mathf.Abs(steer) > 0.9f)
+        // Turning too hard for the speed breaks traction. It only starts the slide; the player holds it from there.
+        if (!drift && isGrounded && Mathf.Abs(steer) > 0.9f && currentSpeed > breakawaySpeed && currentSpeed * Mathf.Abs(rb.angularVelocity.y) > breakaway)
         {
             handBrake = true;
         }
@@ -860,7 +885,7 @@ public class Car_Script_2 : MonoBehaviour
             forwardDirBeforeDrift = transform.forward.normalized;
 
             currentGrip = handBrakeGrip;
-            currTurnSpeed = driftTurnSpeed;
+            if (!drift) currTurnSpeed = driftTurnSpeed; // only on entry, so holding the handbrake keeps tightening the turn
             currLatFriction = latFriction;
             drift = true;
 
