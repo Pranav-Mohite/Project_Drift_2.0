@@ -90,7 +90,10 @@ public class Car_Script_2 : MonoBehaviour
     public float variableLimitMin, variableLimitMax;
     public float pitchTorque, rollTorque;
     public float rearOffset;
-    public float maxAngleOfDrift;
+    [Tooltip("Radius of the tightest circle the car can drift, in metres. Smaller = tighter. 0 = no clamp, the car can spin.")]
+    [Min(0)] public float driftCircle = 18f;
+    [Tooltip("Slide angle the car settles at on that circle, in degrees. Only used when Drift Circle is above 0.")]
+    [Range(10f, 80f)] public float maxAngleOfDrift = 60f;
     public float angleOfDrift;
     [Tooltip("Weight when the car swings over into the opposite slide. 1 = as heavy as the first slide.")]
     [Range(0.1f, 1f)] public float oppositeSlideWeight = 0.6f;
@@ -241,6 +244,7 @@ public class Car_Script_2 : MonoBehaviour
         ApplyLateralFriction();
 
         MoveDirection();
+        ClampDriftCircle();
     }
 
 
@@ -938,6 +942,27 @@ public class Car_Script_2 : MonoBehaviour
         //Vector3 rearWorldPos = transform.TransformPoint(new Vector3(0f, 0f, -rearOffset));
 
         //rb.AddForceAtPosition(-lateralVel * currentGrip * currLatFriction, rearWorldPos, ForceMode.Acceleration);
+    }
+
+    void ClampDriftCircle()
+    {
+        if (!drift || !isGrounded || driftCircle <= 0 || rb.linearVelocity.magnitude < 1f)
+            return;
+
+        float slide = Vector3.SignedAngle(moveDirection, transform.forward, Vector3.up);
+        float turn = Vector3.Dot(rb.angularVelocity, transform.up);
+
+        // Only limit turning further into the slide, so counter-steering keeps its feel.
+        if (slide * turn <= 0)
+            return;
+
+        float maxTurn = rb.linearVelocity.magnitude / driftCircle;
+        float clamped = Mathf.Clamp(turn, -maxTurn, maxTurn);
+        rb.angularVelocity += transform.up * (clamped - turn);
+
+        // Near the biggest angle the car follows its nose round the circle instead of spinning.
+        float follow = Mathf.InverseLerp(maxAngleOfDrift * 0.5f, maxAngleOfDrift, Mathf.Abs(slide));
+        rb.linearVelocity = Quaternion.AngleAxis(clamped * follow * Mathf.Rad2Deg * Time.fixedDeltaTime, transform.up) * rb.linearVelocity;
     }
 
     void ApplyJump()

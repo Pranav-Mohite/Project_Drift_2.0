@@ -31,7 +31,7 @@ public static class RoadCheck
             var plan = RouteGenerator.Generate(seed, wild, p.plotSize, p.TotalHeight, p.seaDepth, s);
             var road = plan.path.Samples(3);
             if (p.wildErosion > 0) wild = RoadGround.Blend(wild, IslandShape.Heights(seed, p, resolution, true), p.plotSize, road);
-            var ground = RoadGround.Shape(wild, p.plotSize, p.TotalHeight, p.seaDepth, road, s.maxWidth, s.groundBlend);
+            var ground = RoadGround.Shape(wild, p.plotSize, p.TotalHeight, p.seaDepth, road, s.maxWidth, s.groundBlend, s.turnaroundRadius);
 
             float Height(float[,] h, Vector3 at)
             {
@@ -48,15 +48,16 @@ public static class RoadCheck
                 float turn = Vector3.Angle(road[i - 1].forward, road[i + 1].forward) * Mathf.Deg2Rad;
                 if (turn > 0.001f) tightest = Mathf.Min(tightest, (road[i + 1].distance - road[i - 1].distance) / turn);
                 cut = Mathf.Max(cut, Mathf.Abs(Height(wild, road[i].position) - road[i].position.y));
-                foreach (float side in new[] { -0.5f, 0, 0.5f })
+                foreach (int side in new[] { -1, 0, 1 })
                 {
-                    var at = road[i].position + road[i].Right * (side * s.maxWidth);
+                    var at = RoadEdge.Point(road, i, side, 0, s.maxWidth / 2, s.turnaroundRadius);
                     poke = Mathf.Max(poke, Height(ground, at) - at.y);
                 }
             }
-            bool ok = plan.valid && steepest < s.steepestSlope + 0.02f && tightest > s.minHairpinRadius * 0.75f && poke < 0;
+            float end = road[road.Count - 1].position.y;
+            bool ok = plan.valid && (!p.meadow || end < 12) && steepest < s.steepestSlope + 0.02f && tightest > s.minHairpinRadius * 0.75f && poke < 0;
             if (!ok) failures++;
-            report.AppendLine($"{(ok ? "ok  " : "FAIL")} seed {seed}: {plan.length:F0} m, {plan.drop:F0} m down, {plan.hairpins} hairpins, steepest {steepest:P0}, tightest radius {tightest:F0} m, deepest cut or fill {cut:F0} m, ground {poke:F1} m from the surface{(plan.valid ? "" : ", ROUTE RULES NOT MET")}");
+            report.AppendLine($"{(ok ? "ok  " : "FAIL")} seed {seed}: {plan.length:F0} m, {plan.drop:F0} m down to {end:F0} m, {plan.hairpins} hairpins, steepest {steepest:P0}, tightest radius {tightest:F0} m, deepest cut or fill {cut:F0} m, ground {poke:F1} m from the surface{(plan.valid ? "" : ", ROUTE RULES NOT MET")}");
         }
         report.Append($"failures {failures}");
         if (failures > 0) Debug.LogError(report);

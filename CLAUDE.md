@@ -7,7 +7,7 @@
 **Project Drift** is an **arcade touge drift racer** from Nullborne Games, built in Unity 6 with URP (direction changed from rally on 2026-12-19). Inspired by Initial D: drifting down mountain passes to Eurobeat.
 
 - **Arcade, not sim.** Drifting is the main mechanic, the player controls it, and the handbrake is the player's best friend.
-- **Wide, forgiving roads** (about 20 m), not realistic narrow passes.
+- **Wide, forgiving roads** (16 m by default since 2026-12-20, at Pranav's request; was 20 m), not realistic narrow passes.
 - The game generates a mountain and a downhill pass. Players can later edit and share it.
 - **Music:** the level lasts as long as the song, and the track lights react to the beat. No beat-timing bonus. An endless mode is planned.
 - **Never ship or commit Initial D songs, names or logos** (copyright). Use original or licensed Eurobeat, and rename the AE86 before release.
@@ -27,7 +27,7 @@ The old pencil-sketch and blueprint style is dropped. Don't bring it back.
 
 | System | State | Notes |
 |---|---|---|
-| Car controller | ✅ Feel approved 2026-12-19: original script, no clamp, one fix | Custom Rigidbody physics, **no WheelColliders**. Tune again after playtests |
+| Car controller | ✅ Feel approved 2026-12-19: original script, one fix; drift circle clamp added 2026-12-20, not yet driven by Pranav | Custom Rigidbody physics, **no WheelColliders**. Tune again after playtests |
 | Beat lights | ✅ Built, switched off | `Music/BeatLights.cs` + `Song` asset. `Beat Lights` object in `Test.unity`, with a generated placeholder loop |
 | Combo scoring | ❌ To build | Old wall-distance scoring removed 2026-12-18; a new system replaces it |
 | Modular gymkhana track pieces | ⚠️ Not in this repo | Prefabs are in the old `Project_Drift` project (`Assets/Prefabs/Track Parts`) |
@@ -48,9 +48,10 @@ Existing scripts are in `Assets/Scripts` (no namespace, from the old project):
 
 **Car feel, settled with Pranav (don't change without asking):**
 
-- `Car_Script_2.cs` and the AE86 prefab values are Pranav's **original** (restored 2026-12-19 at his request), with one fix: `maxSteerValue` changes side when the car swings into the opposite slide, so counter-steering keeps its weight there. `oppositeSlideWeight` 0.6 was approved as just right (0.1 felt weightless, 1 too heavy). Pranav also set `latFriction` to 0.175 (original 0.125). No drift clamp. Don't rework them. Only the unused Visual Scripting import and the `GameManager` call are left out, because this project has neither.
+- `Car_Script_2.cs` and the AE86 prefab values are Pranav's **original** (restored 2026-12-19 at his request), with one fix: `maxSteerValue` changes side when the car swings into the opposite slide, so counter-steering keeps its weight there. `oppositeSlideWeight` 0.6 was approved as just right (0.1 felt weightless, 1 too heavy). Pranav also set `latFriction` to 0.175 (original 0.125). Don't rework them. Only the unused Visual Scripting import and the `GameManager` call are left out, because this project has neither.
+- **Drift circle clamp** (2026-12-20, at Pranav's request): `driftCircle` (metres, 0 = off) and `maxAngleOfDrift` on the AE86 prefab, in `ClampDriftCircle()`. It leaves grip and counter-steering alone. Measured: 18 gives a steady 16 m circle at 48° from 20 or 32 m/s, the same at any stick position.
 - Tuned versions were tried and dropped; the last one is in Git at `4c0567b`.
-- Drifts start with the handbrake, or by themselves above 45 m/s at full steering. Holding full stick spins the car.
+- Drifts start with the handbrake, or by themselves above 45 m/s at full steering. With the clamp off, holding the stick spins the car.
 - Top speed about 48 m/s.
 - Camera values are the ones Pranav set in the Test scene, now on the prefab: 7 m back, 4 m up, `followSmooth` 12, turn speed 8, 3 in drifts.
 - Known: lifting off takes about 0.7 s to act (`throttleSpeed` 1.5), which makes corners run wide.
@@ -213,12 +214,22 @@ The controller works but needs tuning. Approach:
 **Built (2026-12-19).** Scene `Assets/Scenes/Mountain_Pass.unity`, press Play. The panel has the seed, Reroll, Back to start and a **road width slider** (10–30 m). Changing the width keeps the same route. A **road length slider** goes from the normal pass (4 to 5 km) to one that winds around the ridges (6 to 7.5 km) with as many hairpins; the `long...` fields in `MountainRoad.asset` set the long end.
 
 - `Roads/RoadPath.cs`: the road as editable Bezier points (plain data). Everything else is built from it.
-- `Roads/RouteGenerator.cs`: walks from the summit to the coast. Long runs follow the hillside, so the bends come from its ridges and valleys; hairpins come in groups of 3 to 5 where it gets steep. Routes that need cuts over `maxCut` (30 m) are rejected. When it gets stuck it goes back a little and tries another way.
+- `Roads/RouteGenerator.cs`: walks from the summit to the plain. Long runs follow the hillside, so the bends come from its ridges and valleys; hairpins come in groups of 3 to 5 where it gets steep. Routes that need cuts over `maxCut` (30 m) are rejected. When it gets stuck it goes back a little and tries another way.
 - `World/IslandShape.cs` `Erode`: simulated rain carves branching ridges and valleys (`erosion`, `valleyWidth` in the terrain preset; 0 = off, as in `Random_Terrain`). The road is planned on this gentle version; `RoadGround.Blend` then swaps in much rougher land (`wildErosion`) from 60 m away from the road. Each hairpin uses about 17 m of height, so drop limits length and hairpin count. Steeper mountains look better but leave no room for a 20 m road.
 - **Mountain and road look approved by Pranav (2026-12-19).** Don't change `TougeMountain.asset` or `MountainRoad.asset` without asking.
 - **No regular S-bends** (Pranav, 2026-12-19: they feel unnatural). Road and terrain must go hand in hand. Real references: Irohazaka (Route 120) and Gunma Route 251.
 - `Roads/RoadGround.cs`: cuts the road into the hillside from the untouched heights.
 - `Roads/RoadBuilder.cs`: surface, lines, guardrails. The car slides along the slippery walls and keeps its speed.
+- **Look (2026-12-20, reference from Pranav: a misty autumn forest with blocky grass).** No sea, sand or snow here: `meadow` in `TougeMountain.asset` gives a flat plain at y = 0 and moss, gold, rust and earth ground. `Random_Terrain` keeps its sea.
+  - Grass tufts are Unity terrain details (`Prefabs/Grass`, `Textures/Meadow`), planted only within 140 m of the road by `IslandGenerator.PlantGrass`. `grassDensity` is on the Island object.
+  - Fog is in the scene's Lighting settings (0.0028). `Shaders/MistySky.shader` uses the fog colour at the horizon.
+  - **Forest (2026-12-20):** Pranav's six tree prefabs (`Assets/Prefabs`), placed by `IslandGenerator.PlantTrees` and drawn by `World/Forest.cs` with instancing (they are not terrain trees or GameObjects). `trees`, `treeScale` (4.4), `treeHeight` (1.4, extra height), `treeSpacing` (6 m) and `denseForest` (55 m) are on the Island object. About 19,000 trees, at most about 6,100 drawn in one view; branches stay 1.5 m off the road edge. Materials need GPU instancing on.
+  - **Polygon budget (Pranav, 2026-12-20): under 700K, 1 million at most**, as Unity's Stats window counts them (every shadow and depth pass counts again). Measured at 22 spots: 476K on average, 614K at most. What keeps it down: trunks beyond 45 m are 8-triangle boxes (the prefabs' trunks have 76 to 117), the road mesh is cut into pieces of 24 samples, and grass stops at 80 m (the Terrain component's detail distance on Island).
+  - **Sun rays:** Pranav added `Shaders/SunRays.shader` by hand, as a Full Screen Pass on `PC_Renderer`. They should look pixelated, but with no dither pattern. They read the shadow map, so they need long tree shadows. Shadow distance in `PC_RPAsset` is 200 m.
+  - **Hidden things aren't drawn:** `World/Sightlines.cs` works out, for each 24 m of road, what can be seen over the terrain. The ground is 256 tiles; those never seen from the road are switched off (147 of 256 on the scene's seed). This relies on the camera staying on the road. `hideUnseen` off shows everything. Unity's baked occlusion culling can't be used, as the land is generated at Play.
+  - Ambient light is a fixed gradient, so shaded leaves don't go black.
+- **No minimap** (Pranav, 2026-12-20: distracting). A whole-track map and a road-ahead strip were both tried and removed.
+- **Turning circles at both ends:** `turnaroundRadius` (28 m) in `MountainRoad.asset`. `RouteGenerator.AddTurnarounds` adds the straight level stretch; `RoadEdge` in `RoadPath.cs` gives the road's sides to the mesh, walls and ground.
 - `World/IslandGenerator.cs` runs it all when its `road` field is set; `Random_Terrain` leaves it empty.
 - Tune `ScriptableObjects/MountainRoad.asset` and `TougeMountain.asset`, then run **Tools > Drift > Check Roads**.
 
@@ -228,7 +239,7 @@ The controller works but needs tuning. Approach:
 
 | | Target | Why |
 |---|---|---|
-| Width | 20 m | Forgiving |
+| Width | 16 m | Pranav's choice, 2026-12-20 |
 | Length | at least 4 km | Pranav wants every level to last 2 minutes or more |
 | Corners | 13 to 18 hairpins in groups, with natural bends between | Like real passes |
 | Hairpins | 46–58 m across | The original car needs room |
@@ -283,11 +294,11 @@ The mountain is a 3 km plot with a drop of 330–400 m. A new mountain takes abo
 
 ## 13. Status
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-20_
 
 - Current phase: **track generation**, steps 1 to 3 have a first version (section 10)
-- Done: random island (first version), car feel, camera, beat lights, test track
+- Done: random island (first version), car feel, camera, beat lights, test track, drift circle clamp, autumn ground, fog, turning circles and forest
 - In progress: —
 - Blockers: —
-- To check: frame rate in `Mountain_Pass` (about 29 fps measured with Unity in the background, target 60), and a full drive of a long road.
+- To check: frame rate in `Mountain_Pass` (46 to 57 fps while driving through the forest, with Unity in the background; target 60. About 18 of 20 ms remain without trees, so check a build), and a full drive of a long road.
 - Next up: section 10, step 5 (start, finish, timer, quick restart).

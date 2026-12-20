@@ -36,6 +36,10 @@ namespace Nullborne.Drift.Roads
         [Min(50)] public float longMinLeg = 1800, longMaxLeg = 5000;
         [Min(500)] public float longMinLength = 8500, longMaxLength = 20000;
 
+        [Header("Ends")]
+        [Tooltip("Radius of the turning circle at the start and the finish, in metres.")]
+        [Min(16)] public float turnaroundRadius = 28;
+
         [Header("Ground and guardrails (metres)")]
         [Tooltip("How far beside the road the hillside is reshaped.")]
         [Min(5)] public float groundBlend = 35;

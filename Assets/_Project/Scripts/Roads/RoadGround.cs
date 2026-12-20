@@ -39,18 +39,21 @@ namespace Nullborne.Drift.Roads
         }
 
         /// <summary>Returns reshaped heights. The input is left alone, so the road can be rebuilt from it.</summary>
-        public static float[,] Shape(float[,] heights, float plotSize, float totalHeight, float seaDepth, List<RoadSample> road, float width, float blend)
+        public static float[,] Shape(float[,] heights, float plotSize, float totalHeight, float seaDepth, List<RoadSample> road, float width, float blend, float turnaround)
         {
             int size = heights.GetLength(0), last = size - 1;
-            float cell = plotSize / last, flat = width / 2 + Shoulder, reach = flat + blend;
+            float cell = plotSize / last;
             var weight = new float[size, size];
             var sum = new float[size, size];
             var nearest = new float[size, size];
             var nearestHeight = new float[size, size];
-            int cells = Mathf.CeilToInt(reach / cell);
+            for (int z = 0; z < size; z++) for (int x = 0; x < size; x++) nearest[z, x] = float.MaxValue;
 
-            foreach (var s in road)
+            for (int i = 0; i < road.Count; i++)
             {
+                var s = road[i];
+                float flat = RoadEdge.HalfWidth(road, i, width / 2, turnaround) + Shoulder, reach = flat + blend;
+                int cells = Mathf.CeilToInt(reach / cell);
                 int cx = Mathf.RoundToInt((s.position.x + plotSize / 2) / cell), cz = Mathf.RoundToInt((s.position.z + plotSize / 2) / cell);
                 float run = Mathf.Max(0.01f, new Vector2(s.forward.x, s.forward.z).magnitude);
                 for (int z = Mathf.Max(0, cz - cells); z <= Mathf.Min(last, cz + cells); z++)
@@ -65,8 +68,7 @@ namespace Nullborne.Drift.Roads
                     w *= w * w * w; // near parts of the road win, so two levels of a hairpin meet in a smooth bank
                     weight[z, x] += w;
                     sum[z, x] += w * h;
-                    float closeness = reach + 1 - distance;
-                    if (closeness > nearest[z, x]) { nearest[z, x] = closeness; nearestHeight[z, x] = h; }
+                    if (distance - flat < nearest[z, x]) { nearest[z, x] = distance - flat; nearestHeight[z, x] = h; }
                 }
             }
 
@@ -74,8 +76,8 @@ namespace Nullborne.Drift.Roads
             for (int z = 0; z < size; z++)
             for (int x = 0; x < size; x++)
             {
-                if (nearest[z, x] <= 0) continue;
-                float outside = reach + 1 - nearest[z, x] - flat;
+                float outside = nearest[z, x]; // metres from the flat strip
+                if (outside > blend) continue;
                 float road01 = (outside <= 0 ? nearestHeight[z, x] : Mathf.Lerp(nearestHeight[z, x], sum[z, x] / weight[z, x], outside / 4)) + seaDepth;
                 shaped[z, x] = Mathf.Clamp01(Mathf.Lerp(road01 / totalHeight, heights[z, x], Mathf.SmoothStep(0, 1, outside / blend)));
             }

@@ -24,7 +24,8 @@ MonoBehaviour:
   coastRoughness: 0.22
   beachHeight: 5
   snowHeight: 340
-  rockSlope: 30
+  rockSlope: 41
+  meadow: 1
   erosion: 0.08
   valleyWidth: 0.6
   wildErosion: 0.25

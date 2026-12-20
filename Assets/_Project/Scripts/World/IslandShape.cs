@@ -7,6 +7,9 @@ namespace Nullborne.Drift.World
     public static class IslandShape
     {
         public const int Sand = 0, Grass = 1, Rock = 2, Snow = 3, LayerCount = 4;
+        const int Moss = 0, Gold = 1, Rust = 2, Earth = 3; // the same four slots in a meadow preset
+        const float NoiseSize = 511; // noise units across the plot for the texture patches
+        const float Foot = 12; // metres above the plain where the mountain starts to level out
 
         /// <summary>Heights from 0 (sea floor) to 1 (preset.TotalHeight).</summary>
         /// <param name="wild">Use the stronger erosion meant for land away from the road.</param>
@@ -42,11 +45,20 @@ namespace Nullborne.Drift.World
             });
             float erosion = wild ? p.wildErosion : p.erosion;
             if (erosion > 0) Erode(heights, p, erosion, rng);
+            if (p.meadow)
+                Parallel.For(0, resolution, z =>
+                {
+                    for (int x = 0; x < resolution; x++)
+                    {
+                        float h = heights[z, x] * p.TotalHeight - p.seaDepth;
+                        if (h < Foot) heights[z, x] = (p.seaDepth + (h > -Foot ? (h + Foot) * (h + Foot) / (4 * Foot) : 0)) / p.TotalHeight;
+                    }
+                });
             return heights;
         }
 
-        /// <summary>Texture weights per layer, from height and slope.</summary>
-        public static float[,,] Textures(float[,] heights, TerrainPreset p, int resolution)
+        /// <summary>Texture weights per layer, from height and slope, for one tile of the plot. Tiles share their outer rows, so no seam shows.</summary>
+        public static float[,,] Textures(float[,] heights, TerrainPreset p, int resolution, int tiles = 1, int tileX = 0, int tileZ = 0)
         {
             int last = heights.GetLength(0) - 1;
             float cell = p.plotSize / last, rockRise = Mathf.Tan(p.rockSlope * Mathf.Deg2Rad);
@@ -54,11 +66,24 @@ namespace Nullborne.Drift.World
             for (int zi = 0; zi < resolution; zi++)
             for (int xi = 0; xi < resolution; xi++)
             {
-                int z = Mathf.Clamp(zi * last / (resolution - 1), 1, last - 1), x = Mathf.Clamp(xi * last / (resolution - 1), 1, last - 1);
+                float u = (tileX + xi / (resolution - 1f)) / tiles, v = (tileZ + zi / (resolution - 1f)) / tiles; // 0 to 1 across the plot
+                int z = Mathf.Clamp(Mathf.RoundToInt(v * last), 1, last - 1), x = Mathf.Clamp(Mathf.RoundToInt(u * last), 1, last - 1);
+                float nx = u * NoiseSize, nz = v * NoiseSize;
                 float dx = heights[z, x + 1] - heights[z, x - 1], dz = heights[z + 1, x] - heights[z - 1, x];
                 float rise = Mathf.Sqrt(dx * dx + dz * dz) * p.TotalHeight / (2 * cell);
                 float height = heights[z, x] * p.TotalHeight - p.seaDepth;
-                float jitter = Mathf.PerlinNoise(xi * 0.13f, zi * 0.13f) - 0.5f; // breaks up straight height lines
+                if (p.meadow)
+                {
+                    // Patches of colour, with ragged edges from the smaller noise.
+                    float ragged = Mathf.PerlinNoise(nx * 0.43f, nz * 0.43f) * 0.22f;
+                    int colour = rise > rockRise ? Earth
+                        : Mathf.PerlinNoise(nx * 0.11f + 40, nz * 0.11f) + ragged > 0.7f ? Rust
+                        : Mathf.PerlinNoise(nx * 0.08f, nz * 0.08f + 90) + ragged > 0.6f ? Gold
+                        : Moss;
+                    weights[zi, xi, colour] = 1;
+                    continue;
+                }
+                float jitter = Mathf.PerlinNoise(nx * 0.13f, nz * 0.13f) - 0.5f; // breaks up straight height lines
 
                 int layer = height < p.beachHeight + jitter * 4 ? Sand
                     : rise > rockRise ? Rock

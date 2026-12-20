@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Nullborne.Drift.Roads
 {
-    /// <summary>Plans a downhill pass from the summit towards the coast. Same seed and ground, same road.</summary>
+    /// <summary>Plans a downhill pass from the summit to the foot of the mountain. Same seed and ground, same road.</summary>
     public static class RouteGenerator
     {
         const float Cell = 12, Step = 4, PointSpacing = 48, PointTurn = 18, Margin = 8; // a curve point every 48 m, or every 18 degrees
@@ -40,7 +40,8 @@ namespace Nullborne.Drift.Roads
                 var nodes = Walk(rng, ground, summit, s, ref steps, out bool arrived);
                 float length = nodes.Count * Step;
                 int hairpins = nodes[nodes.Count - 1].hairpins;
-                bool valid = arrived && length >= s.minLength && length <= s.maxLength && hairpins >= 2;
+                bool room = AddTurnarounds(nodes, s);
+                bool valid = arrived && room && length >= s.minLength && length <= s.maxLength && hairpins >= 2;
                 if (valid) found++;
                 // Prefer a complete road, then plenty of hairpins.
                 float score = (valid ? 100000 : 0) + Mathf.Min(length, s.maxLength) + hairpins * 300;
@@ -51,7 +52,29 @@ namespace Nullborne.Drift.Roads
             return best;
         }
 
-        /// <summary>Walks downhill to the coast. When it gets stuck it goes back a little and tries another way.</summary>
+        /// <summary>Adds a straight, level stretch at both ends for the turning circles. False if another part of the road is in the way.</summary>
+        static bool AddTurnarounds(List<Node> nodes, RoadSettings s)
+        {
+            int count = Mathf.CeilToInt(2 * s.turnaroundRadius / Step);
+            float clear = s.turnaroundRadius + s.maxWidth / 2 + Margin;
+            Node first = nodes[0], last = nodes[nodes.Count - 1];
+            Vector3 Ahead(Node n, float distance) => n.position + Quaternion.Euler(0, n.heading, 0) * Vector3.forward * distance;
+            Vector3 top = Ahead(first, -s.turnaroundRadius), bottom = Ahead(last, s.turnaroundRadius);
+            bool free = true;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                Vector2 p = new Vector2(nodes[i].position.x, nodes[i].position.z);
+                if (i * Step > clear && Vector2.Distance(p, new Vector2(top.x, top.z)) < clear) free = false;
+                if ((nodes.Count - 1 - i) * Step > clear && Vector2.Distance(p, new Vector2(bottom.x, bottom.z)) < clear) free = false;
+            }
+            var before = new List<Node>();
+            for (int i = count; i > 0; i--) { var n = first; n.position = Ahead(first, -i * Step); before.Add(n); }
+            for (int i = 1; i <= count; i++) { var n = last; n.position = Ahead(last, i * Step); nodes.Add(n); }
+            nodes.InsertRange(0, before);
+            return free;
+        }
+
+        /// <summary>Walks downhill to the plain. When it gets stuck it goes back a little and tries another way.</summary>
         static List<Node> Walk(System.Random rng, Ground ground, Vector3 summit, RoadSettings s, ref int steps, out bool arrived)
         {
             float Between(float a, float b) => a + (b - a) * (float)rng.NextDouble();
@@ -99,7 +122,7 @@ namespace Nullborne.Drift.Roads
                 ref int cell = ref visited[CellAt(p.x, ground.size), CellAt(p.z, ground.size)];
                 if (cell == 0) cell = nodes.Count;
                 float distance = nodes.Count * Step;
-                if (land < 8 && distance > 300) { arrived = true; break; } // reached the coast
+                if (land < 1.5f && distance > 300) { arrived = true; break; } // reached the plain
 
                 Vector2 down = ground.Downhill(p.x, p.z, 45);
                 float steepness = Mathf.Max(down.magnitude, 0.01f);

@@ -7,6 +7,7 @@ namespace Nullborne.Drift.Roads
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class RoadBuilder : MonoBehaviour
     {
+        const int Stretch = 24; // samples in one piece, so pieces out of view can be skipped
         const float RailThickness = 0.5f, LineWidth = 0.4f, LineLift = 0.03f;
 
         [SerializeField] RoadSettings settings;
@@ -15,47 +16,79 @@ namespace Nullborne.Drift.Roads
 
         public RoadSettings Settings => settings;
 
-        Mesh look, surface, walls;
+        readonly List<MeshFilter> pieces = new List<MeshFilter>();
+        Mesh surface, walls;
         MeshCollider surfaceCollider, wallCollider;
 
         void OnDestroy()
         {
-            Destroy(look);
+            foreach (var piece in pieces) if (piece) Destroy(piece.sharedMesh);
             Destroy(surface);
             Destroy(walls);
         }
 
         public void Build(List<RoadSample> road, float width)
         {
-            if (!look)
+            if (!surface)
             {
-                look = new Mesh { name = "Road", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 surface = new Mesh { name = "Road surface" };
                 walls = new Mesh { name = "Guardrail walls" };
-                GetComponent<MeshFilter>().sharedMesh = look;
+                GetComponent<MeshRenderer>().enabled = false; // the pieces copy its materials
                 surfaceCollider = gameObject.AddComponent<MeshCollider>();
                 wallCollider = gameObject.AddComponent<MeshCollider>();
                 wallCollider.sharedMaterial = railPhysics;
             }
 
-            float half = width / 2, outer = half + RailThickness;
-            var drive = new Strip();
-            drive.Add(road, -outer, 0, outer, 0);
+            float half = width / 2, radius = settings.turnaroundRadius;
+            Strip NewStrip(int from, int to) => new Strip { road = road, half = half, radius = radius, from = from, to = to };
+            int count = (road.Count - 2) / Stretch + 1;
+            for (int i = 0; i < Mathf.Max(count, pieces.Count); i++)
+            {
+                if (i == pieces.Count) pieces.Add(NewPiece());
+                pieces[i].gameObject.SetActive(i < count);
+                if (i < count) BuildPiece(pieces[i].sharedMesh, () => NewStrip(i * Stretch, Mathf.Min(road.Count - 1, (i + 1) * Stretch)));
+            }
 
-            var lines = new Strip();
-            lines.Add(road, -half + 0.5f, LineLift, -half + 0.5f + LineWidth, LineLift);
-            lines.Add(road, half - 0.5f - LineWidth, LineLift, half - 0.5f, LineLift);
-            lines.Add(road, -LineWidth / 2, LineLift, LineWidth / 2, LineLift, true);
+            var drive = NewStrip(0, road.Count - 1);
+            drive.Add(-1, RailThickness, 0, 1, RailThickness, 0);
+            surface.Clear();
+            surface.SetVertices(drive.vertices);
+            surface.SetTriangles(drive.triangles, 0);
+            surfaceCollider.sharedMesh = surface;
 
-            var rails = new Strip();
+            BuildWalls(road, half);
+            wallCollider.sharedMesh = walls;
+        }
+
+        MeshFilter NewPiece()
+        {
+            var piece = new GameObject("Road piece") { layer = gameObject.layer };
+            piece.transform.SetParent(transform, false);
+            piece.AddComponent<MeshRenderer>().sharedMaterials = GetComponent<MeshRenderer>().sharedMaterials;
+            var filter = piece.AddComponent<MeshFilter>();
+            filter.sharedMesh = new Mesh { name = "Road piece" };
+            return filter;
+        }
+
+        void BuildPiece(Mesh look, System.Func<Strip> newStrip)
+        {
+            var drive = newStrip();
+            drive.Add(-1, RailThickness, 0, 1, RailThickness, 0);
+
+            var lines = newStrip();
+            lines.Add(-1, -0.5f, LineLift, -1, -0.5f - LineWidth, LineLift);
+            lines.Add(1, -0.5f - LineWidth, LineLift, 1, -0.5f, LineLift);
+            lines.Add(0, -LineWidth / 2, LineLift, 0, LineWidth / 2, LineLift, true);
+
+            var rails = newStrip();
             float top = settings.railHeight;
             foreach (int side in new[] { -1, 1 })
             {
                 // Order the edges so each face looks outwards.
-                void Face(float a, float ya, float b, float yb) { if (side > 0) rails.Add(road, a, ya, b, yb); else rails.Add(road, -b, yb, -a, ya); }
-                Face(half, 0, half, top);
-                Face(half, top, outer, top);
-                Face(outer, top, outer, -1.5f);
+                void Face(float a, float ya, float b, float yb) { if (side > 0) rails.Add(side, a, ya, side, b, yb); else rails.Add(side, b, yb, side, a, ya); }
+                Face(0, 0, 0, top);
+                Face(0, top, RailThickness, top);
+                Face(RailThickness, top, RailThickness, -1.5f);
             }
 
             look.Clear();
@@ -72,22 +105,15 @@ namespace Nullborne.Drift.Roads
             look.SetTriangles(lines.triangles, 1, true, drive.vertices.Count);
             look.SetTriangles(rails.triangles, 2, true, drive.vertices.Count + lines.vertices.Count);
             look.RecalculateNormals();
-
-            surface.Clear();
-            surface.SetVertices(drive.vertices);
-            surface.SetTriangles(drive.triangles, 0);
-            surfaceCollider.sharedMesh = surface;
-
-            BuildWalls(road, half);
-            wallCollider.sharedMesh = walls;
+            look.RecalculateBounds();
         }
 
-        /// <summary>One closed loop: down the left side, across the end, back up the right side, across the start.</summary>
+        /// <summary>One closed loop: down the left side, around the end, back up the right side.</summary>
         void BuildWalls(List<RoadSample> road, float half)
         {
             var loop = new List<Vector3>();
-            foreach (var s in road) loop.Add(s.position - s.Right * half);
-            for (int i = road.Count - 1; i >= 0; i--) loop.Add(road[i].position + road[i].Right * half);
+            for (int i = 0; i < road.Count; i++) loop.Add(RoadEdge.Point(road, i, -1, 0, half, settings.turnaroundRadius));
+            for (int i = road.Count - 2; i > 0; i--) loop.Add(RoadEdge.Point(road, i, 1, 0, half, settings.turnaroundRadius)); // the sides meet at both ends
 
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
@@ -108,27 +134,37 @@ namespace Nullborne.Drift.Roads
 
         class Strip
         {
+            public List<RoadSample> road;
+            public float half, radius;
+            public int from, to; // samples
             public readonly List<Vector3> vertices = new List<Vector3>();
             public readonly List<Vector2> uvs = new List<Vector2>();
             public readonly List<int> triangles = new List<int>();
 
-            /// <summary>A ribbon along the road between two offsets (right is positive) and heights.</summary>
-            public void Add(List<RoadSample> road, float left, float leftUp, float right, float rightUp, bool dashed = false)
+            /// <summary>A ribbon along the road between two edges. Sides and offsets are those of RoadEdge.Point.</summary>
+            public void Add(int leftSide, float left, float leftUp, int rightSide, float right, float rightUp, bool dashed = false)
             {
                 int first = vertices.Count;
-                foreach (var s in road)
+                for (int i = from; i <= to; i++)
                 {
-                    vertices.Add(s.position + s.Right * left + Vector3.up * leftUp);
-                    vertices.Add(s.position + s.Right * right + Vector3.up * rightUp);
-                    uvs.Add(new Vector2(left + leftUp, s.distance) / 4);
-                    uvs.Add(new Vector2(right + rightUp, s.distance) / 4);
+                    AddPoint(i, leftSide, left, leftUp);
+                    AddPoint(i, rightSide, right, rightUp);
                 }
-                for (int i = 0; i + 1 < road.Count; i++)
+                float length = road[road.Count - 1].distance;
+                for (int i = from; i < to; i++)
                 {
-                    if (dashed && road[i].distance % 12 > 5) continue;
-                    int a = first + i * 2;
+                    if (dashed && (road[i].distance % 12 > 5 || road[i].distance < radius * 2 || road[i].distance > length - radius * 2)) continue;
+                    int a = first + (i - from) * 2;
                     triangles.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 });
                 }
+            }
+
+            void AddPoint(int i, int side, float offset, float up)
+            {
+                var point = RoadEdge.Point(road, i, side, offset, half, radius);
+                var from = point - road[i].position;
+                vertices.Add(point + Vector3.up * up);
+                uvs.Add(new Vector2(Vector3.Dot(from, road[i].Right) + up, road[i].distance + Vector3.Dot(from, road[i].forward)) / 4);
             }
         }
     }

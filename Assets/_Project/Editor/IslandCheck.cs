@@ -30,8 +30,8 @@ public static class IslandCheck
             for (int x = 0; x < resolution; x++)
             {
                 bool border = z == 0 || x == 0 || z == resolution - 1 || x == resolution - 1;
-                if (border) { wetEdges &= h[z, x] < sea; continue; }
-                if (h[z, x] < sea) continue;
+                if (border) { wetEdges &= h[z, x] < sea + (p.meadow ? 0.0001f : 0); continue; }
+                if (h[z, x] < sea + 0.0001f) continue; // sea or plain
                 land++;
                 peak = Mathf.Max(peak, h[z, x]);
                 float dx = h[z, x + 1] - h[z, x - 1], dz = h[z + 1, x] - h[z - 1, x];

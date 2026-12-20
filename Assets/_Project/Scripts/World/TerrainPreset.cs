@@ -30,12 +30,15 @@ namespace Nullborne.Drift.World
         [Tooltip("0 = round island, higher = more bays and headlands.")]
         [Range(0, 0.5f)] public float coastRoughness = 0.3f;
 
+        [Tooltip("A flat plain around the mountain instead of the sea, with autumn grass (moss, gold, rust, earth) instead of sand, grass, rock and snow.")]
+        public bool meadow = false;
+
         [Header("Textures")]
         [Tooltip("Sand up to this height above the sea, in metres.")]
         public float beachHeight = 5;
         [Tooltip("Snow above this height, in metres.")]
         public float snowHeight = 100;
-        [Tooltip("Rock on slopes steeper than this, in degrees.")]
+        [Tooltip("Rock (or bare earth) on slopes steeper than this, in degrees.")]
         [Range(0, 90)] public float rockSlope = 34;
 
         const float ShoreHeight = 2;
