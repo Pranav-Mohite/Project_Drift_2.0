@@ -1,0 +1,141 @@
+/* Pixel look: hard edges, flat colours. The font is 8 pixels to the em, so sizes are multiples of 8. */
+Label, Button, TextField {
+    -unity-font-definition: url("PixelDrift.ttf");
+    font-size: 40px;
+    color: rgb(232, 232, 226);
+}
+
+Label {
+    margin: 0 0 12px 0;
+    padding: 0;
+    text-shadow: 4px 4px 0 rgb(24, 22, 32);
+}
+
+.menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 960px;
+    padding: 90px 30px 60px 100px;
+    background-color: rgba(24, 22, 32, 0.6);
+}
+
+.page {
+    flex-shrink: 1;
+}
+
+.game-title {
+    font-size: 96px;
+    color: rgb(255, 205, 50);
+    margin-bottom: 56px;
+    text-shadow: 8px 8px 0 rgb(24, 22, 32);
+}
+
+Button {
+    width: 640px;
+    height: 84px;
+    margin: 0 0 16px 0;
+    padding: 0 24px;
+    -unity-text-align: middle-left;
+    background-color: rgb(40, 38, 52);
+    border-width: 6px;
+    border-color: rgb(24, 22, 32);
+    border-radius: 0;
+    flex-shrink: 0;
+}
+
+Button:hover, Button:focus {
+    background-color: rgb(225, 62, 50);
+    border-color: rgb(255, 205, 50);
+}
+
+Button:active {
+    background-color: rgb(150, 36, 34);
+}
+
+Button:disabled {
+    opacity: 0.45;
+}
+
+TextField {
+    width: 640px;
+    height: 84px;
+    margin: 0 0 28px 0;
+}
+
+.unity-base-text-field__input {
+    background-color: rgb(232, 232, 226);
+    color: rgb(24, 22, 32);
+    border-width: 6px;
+    border-color: rgb(24, 22, 32);
+    border-radius: 0;
+    padding: 0 24px;
+    -unity-text-align: middle-left;
+}
+
+.unity-base-text-field__input:focus {
+    border-color: rgb(255, 205, 50);
+}
+
+#levels {
+    flex-shrink: 1;
+    margin-bottom: 16px;
+}
+
+.level-row {
+    width: auto;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.level-row Label {
+    margin: 0;
+    width: 196px;
+    font-size: 32px;
+}
+
+.level-row .level-seed {
+    width: 364px;
+}
+
+#clock {
+    position: absolute;
+    top: 32px;
+    left: 0;
+    right: 0;
+    font-size: 64px;
+    -unity-text-align: upper-center;
+}
+
+#lights {
+    position: absolute;
+    left: 32px;
+    bottom: 24px;
+    font-size: 32px;
+}
+
+.panel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    padding: 40px 48px 24px 48px;
+    align-items: center;
+    background-color: rgba(24, 22, 32, 0.85);
+    border-width: 6px;
+    border-color: rgb(255, 205, 50);
+}
+
+#title, #result {
+    font-size: 64px;
+}
+
+#title {
+    color: rgb(255, 205, 50);
+}
+
+#best {
+    margin-bottom: 32px;
+}

@@ -6,8 +6,20 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/Scenes/Menu.unity
+    guid: d0b4280aa098c4440b4c4c91fc343f8c
+  - enabled: 1
+    path: Assets/Scenes/Free_Roam.unity
+    guid: 036c122707f1d6344b42b6a9553d5081
+  - enabled: 1
+    path: Assets/Scenes/Mountain_Pass_Morning.unity
+    guid: 48cacc40b4ffe6c4faac75462cf45c16
+  - enabled: 1
+    path: Assets/Scenes/Mountain_Pass_MidDay.unity
+    guid: 6d5797ff350401a42bef933a86840533
+  - enabled: 1
+    path: Assets/Scenes/Mountain_Pass_Night.unity
+    guid: dbac30826791cb3428b4d5897d7efd60
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -55,9 +55,10 @@ public static class RoadCheck
                 }
             }
             float end = road[road.Count - 1].position.y;
-            bool ok = plan.valid && (!p.meadow || end < 12) && steepest < s.steepestSlope + 0.02f && tightest > s.minHairpinRadius * 0.75f && poke < 0;
+            int turns = RoadBuilder.FindTurns(road, 20).Count, sharp = RoadBuilder.FindTurns(road, 100).Count; // some hairpins turn a little under 135
+            bool ok = plan.valid && (!p.meadow || end < 12) && steepest < s.steepestSlope + 0.02f && tightest > s.minHairpinRadius * 0.75f && poke < 0 && sharp >= plan.hairpins && turns < 60;
             if (!ok) failures++;
-            report.AppendLine($"{(ok ? "ok  " : "FAIL")} seed {seed}: {plan.length:F0} m, {plan.drop:F0} m down to {end:F0} m, {plan.hairpins} hairpins, steepest {steepest:P0}, tightest radius {tightest:F0} m, deepest cut or fill {cut:F0} m, ground {poke:F1} m from the surface{(plan.valid ? "" : ", ROUTE RULES NOT MET")}");
+            report.AppendLine($"{(ok ? "ok  " : "FAIL")} seed {seed}: {plan.length:F0} m, {plan.drop:F0} m down to {end:F0} m, {plan.hairpins} hairpins, {turns} turns with signs, steepest {steepest:P0}, tightest radius {tightest:F0} m, deepest cut or fill {cut:F0} m, ground {poke:F1} m from the surface{(plan.valid ? "" : ", ROUTE RULES NOT MET")}");
         }
         report.Append($"failures {failures}");
         if (failures > 0) Debug.LogError(report);

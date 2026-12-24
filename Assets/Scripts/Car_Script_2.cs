@@ -78,6 +78,10 @@ public class Car_Script_2 : MonoBehaviour
     public float reverseSpeed;
     public float stepSize;
     public float steerSpeed;
+    [Tooltip("Keyboard, in a drift: how fast steering builds up while a key is held, per second. Lower = finer control.")]
+    public float keySteerSpeed = 3;
+    [Tooltip("Keyboard, in a drift: how fast steering eases back after letting go, per second. Lower = smoother between taps.")]
+    public float keyReleaseSpeed = 3;
     public float throttleSpeed;
     public float turnSpeed = 10;
     public float driftTurnSpeed = 20;
@@ -101,6 +105,8 @@ public class Car_Script_2 : MonoBehaviour
     float setAngle;
     float steeringAngle;
     float steerValue;
+    float keySteer;
+    bool keyUp;
     float maxSpeed = 200f;
     [SerializeField] float currTurnSpeed;
     float currMoveSpeed;
@@ -308,6 +314,38 @@ public class Car_Script_2 : MonoBehaviour
         }
     }
 
+    /// <summary>A key is only ever -1, 0 or 1. In a drift this moves there gradually, like a thumb on a stick:
+    /// taps give in-between steering. Letting go ends the drift as fast as a centred stick, but each tap starts that count again.</summary>
+    public float SteerFromKey(float key)
+    {
+        keyUp = key == 0;
+        if (drift && !keyUp) currentGrip = handBrakeGrip;
+        float speed = keyUp ? keyReleaseSpeed : key * keySteer < 0 ? steerSpeed : keySteerSpeed;
+        return keySteer = drift ? Mathf.MoveTowards(keySteer, key, speed * Time.fixedDeltaTime) : key;
+    }
+
+    /// <summary>For the brake lights: the handbrake, or the pedal pushed against the way the car moves.</summary>
+    public bool Braking
+    {
+        get
+        {
+            if (isAiCar) return false;
+            var pad = isGamepadConnected ? Controller_Mapping_NIS.Instance : null;
+            float pedal = pad ? pad.throttleValue : Input.GetAxisRaw("Vertical");
+            bool hand = pad ? pad.handBrake : Input.GetKey(KeyCode.Space);
+            return hand || (Mathf.Abs(direction) > 1 && pedal * Mathf.Sign(direction) < -0.1f);
+        }
+    }
+
+    /// <summary>A new run: Backspace must not jump to a place reached in the last one.</summary>
+    public void ResetCheckPoints(Vector3 position, Vector3 forward)
+    {
+        CancelInvoke(nameof(RestartVehicle));
+        RestartVehicle();
+        checkPoints = new List<Vector3> { position };
+        forwardCheckDirs = new List<Vector3> { forward };
+    }
+
     private void RestartVehicle()
     {
         rb.isKinematic = false;
@@ -419,7 +457,7 @@ public class Car_Script_2 : MonoBehaviour
         {
             if (!isGamepadConnected)
             {
-                steer = Input.GetAxisRaw("Horizontal");
+                steer = SteerFromKey(Input.GetAxisRaw("Horizontal"));
             }
             else
             {
@@ -441,7 +479,7 @@ public class Car_Script_2 : MonoBehaviour
             {
                 if (!isGamepadConnected)
                 {
-                    steer = -Input.GetAxisRaw("Horizontal");
+                    steer = -keySteer;
                 }
                 else
                 {
@@ -893,7 +931,7 @@ public class Car_Script_2 : MonoBehaviour
         }
         else
         {
-            if (Mathf.Abs(steer) == 0)
+            if (Mathf.Abs(steer) == 0 || (keyUp && !isGamepadConnected))
             {
                 currentGrip = Mathf.MoveTowards(currentGrip, normalGrip, driftToNormalGripTime * Time.fixedDeltaTime);
                 currTurnSpeed = Mathf.MoveTowards(currTurnSpeed, turnSpeed, driftToNormalGripTime * Time.fixedDeltaTime);

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 475f471a1d1d0ac4cb76f0522f46225d, type: 3}
+  m_Name: Remember Me
+  m_EditorClassIdentifier: Assembly-CSharp::Nullborne.Drift.Music.Song
+  clip: {fileID: 8300000, guid: 94ce6b88a554aa94ba00804d45b8ca01, type: 3}
+  lightColor: {r: 1, g: 0.15, b: 0.85, a: 1}
+  calmColor: {r: 0.1, g: 0.35, b: 1, a: 1}
+  bpm: 153.76
+  firstBeat: 0.045
+  beatThreshold: 1.3
+  restGlow: 0.5
+  beatGlow: 3
+  fadeSpeed: 8
+  seed: 73494334

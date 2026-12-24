@@ -35,6 +35,10 @@ Shader "Drift/Misty Sky"
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 view = normalize(i.direction);
+                // Same pixel size as the painted skies: 1024 across the full circle.
+                const float pixel = TWO_PI / 1024;
+                float2 angle = (floor(float2(atan2(view.x, view.z), asin(clamp(view.y, -1, 1))) / pixel) + 0.5) * pixel;
+                view = float3(sin(angle.x) * cos(angle.y), sin(angle.y), cos(angle.x) * cos(angle.y));
                 half3 sky = lerp(unity_FogColor.rgb, _Top.rgb, smoothstep(0, _Mist, view.y));
                 float sun = saturate(dot(view, _MainLightPosition.xyz));
                 sky += _MainLightColor.rgb * (step(0.9985, sun) * 4 + floor(pow(sun, 16) * 6) / 6 * 0.35);

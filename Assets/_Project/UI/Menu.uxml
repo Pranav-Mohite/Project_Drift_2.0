@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Drift.uss" />
+    <ui:VisualElement class="menu">
+        <ui:Label text="PROJECT DRIFT" class="game-title" />
+        <ui:VisualElement name="main" class="page">
+            <ui:Button name="random" text="RANDOM MOUNTAIN" />
+            <ui:Button name="set-seed" text="SET SEED" />
+            <ui:Button name="completed" text="COMPLETED LEVELS" />
+            <ui:Button name="free-roam" text="FREE ROAM" />
+            <ui:Button name="quit" text="QUIT" />
+        </ui:VisualElement>
+        <ui:VisualElement name="level" class="page">
+            <ui:Label text="SEED" />
+            <ui:TextField name="seed" max-length="15" />
+            <ui:Label text="TIME OF DAY" />
+            <ui:Button name="Mountain_Pass_Morning" text="MORNING" class="time-of-day" />
+            <ui:Button name="Mountain_Pass_MidDay" text="DAY" class="time-of-day" />
+            <ui:Button name="Mountain_Pass_Night" text="NIGHT" class="time-of-day" />
+            <ui:Button text="BACK" class="back" />
+        </ui:VisualElement>
+        <ui:VisualElement name="times" class="page">
+            <ui:Label text="COMPLETED LEVELS" />
+            <ui:Label name="no-levels" text="NONE YET. FINISH A MOUNTAIN!" />
+            <ui:ScrollView name="levels" horizontal-scroller-visibility="Hidden" />
+            <ui:Button text="BACK" class="back" />
+        </ui:VisualElement>
+        <ui:VisualElement name="loading" class="page">
+            <ui:Label text="LOADING..." />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

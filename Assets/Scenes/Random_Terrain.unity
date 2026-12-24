@@ -640,6 +640,16 @@ MonoBehaviour:
   - {fileID: 8574412962073106934, guid: 0ac5d1cf5f5d2a04287d71b250c946f5, type: 2}
   car: {fileID: 752752812}
   cameraRig: {fileID: 455543040}
+  road: {fileID: 0}
+  sun: {fileID: 0}
+  grass: []
+  grassDensity: 6
+  trees: []
+  treeScale: 4.4
+  treeHeight: 1.4
+  treeSpacing: 6
+  denseForest: 55
+  hideUnseen: 1
 --- !u!154 &682826788
 TerrainCollider:
   m_ObjectHideFlags: 0
@@ -687,7 +697,7 @@ Terrain:
   m_StaticShadowCaster: 0
   m_IgnoreQualitySettings: 0
   m_ReflectionProbeUsage: 1
-  m_MaterialTemplate: {fileID: 2100000, guid: 594ea882c5a793440b60ff72d896021e, type: 2}
+  m_MaterialTemplate: {fileID: 2100000, guid: c710824ca1edf964e853b7f026f7265f, type: 2}
   m_BakeLightProbesForTrees: 1
   m_PreserveTreePrototypeLayers: 0
   m_DeringLightProbesForTrees: 1

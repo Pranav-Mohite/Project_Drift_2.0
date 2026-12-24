@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Drift.uss" />
+    <ui:Label name="clock" picking-mode="Ignore" />
+    <ui:Label name="lights" picking-mode="Ignore" />
+    <ui:VisualElement name="panel" class="panel">
+        <ui:Label name="title" />
+        <ui:Label name="result" />
+        <ui:Label name="best" />
+        <ui:Button name="resume" text="RESUME" />
+        <ui:Button name="restart" text="RESTART" />
+        <ui:Button name="menu" text="MENU" />
+    </ui:VisualElement>
+</ui:UXML>

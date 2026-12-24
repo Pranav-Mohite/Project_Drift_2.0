@@ -11,7 +11,6 @@ namespace Nullborne.Drift.World
         const int HeightResolution = 1025, TextureResolution = 512, DetailResolution = 1024; // Unity needs 2^n + 1 and 2^n
         const float GrassReach = 140, ForestReach = 300; // metres from the road
         const float TreeView = 650; // metres; the mist hides the rest
-        const float SteepestForest = 62; // degrees
         const float Undergrowth = 22; // small trees only grow this close to the road, where they can be seen
 
         [SerializeField] int seed = 1;
@@ -22,6 +21,8 @@ namespace Nullborne.Drift.World
         [SerializeField] Transform cameraRig;
         [Tooltip("Optional. Adds a downhill pass and starts the car at the top of it.")]
         [SerializeField] RoadBuilder road;
+        [Tooltip("Optional. Turned to face up the road, so driving down heads into the sun. Its height in the sky is kept.")]
+        [SerializeField] Light sun;
         [Tooltip("Optional grass tufts along the road, one for each of the first texture layers.")]
         [SerializeField] GameObject[] grass;
         [Tooltip("Tufts in each 3 x 3 m square.")]
@@ -53,8 +54,27 @@ namespace Nullborne.Drift.World
         string seedText;
         byte[,] grassy; // 1 where grass may grow, 2 on the road
 
+        /// <summary>The seed picked in the menu. 0 = the scene was opened directly: use its own seed and show the test panel.</summary>
+        public static long MenuSeed;
+
+        /// <summary>The car was put back at the start, on this road or a new one.</summary>
+        public event System.Action Restarted;
+
+        public long Seed => MenuSeed != 0 ? MenuSeed : seed;
+        public List<RoadSample> Route => route;
+        public RoadBuilder Road => road;
+        public float RoadWidth => roadWidth;
+        /// <summary>False when the test panel changed the road, so its times can't be compared.</summary>
+        public bool StandardRoad => roadLength == 0 && roadWidth == road.Settings.width;
+
+        public void Restart() => PlaceCar(false);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetMenuSeed() => MenuSeed = 0;
+
         void Awake()
         {
+            if (MenuSeed != 0) seed = (int)(MenuSeed % int.MaxValue); // the generators take an int; seeds below 2,147,483,647 stay as they are
             if (road) roadWidth = road.Settings.width;
             if (road) across = 16; // so hidden parts can be left out
             BuildTiles();
@@ -91,7 +111,7 @@ namespace Nullborne.Drift.World
                 terrain.basemapDistance = template.basemapDistance;
                 terrain.detailObjectDistance = template.detailObjectDistance;
                 terrain.shadowCastingMode = template.shadowCastingMode;
-                terrain.drawInstanced = true;
+                terrain.drawInstanced = true; // the material needs GPU instancing on, or builds strip its shader and the ground turns white
                 terrain.allowAutoConnect = false;
                 tile.AddComponent<TerrainCollider>().terrainData = data;
             }
@@ -128,6 +148,11 @@ namespace Nullborne.Drift.World
                 Destroy(settings);
                 route = plan.path.Samples(3);
                 if (preset.wildErosion > 0) wild = RoadGround.Blend(wild, IslandShape.Heights(seed, preset, HeightResolution, true), preset.plotSize, route);
+                if (sun)
+                {
+                    var down = route[^1].position - route[0].position;
+                    sun.transform.rotation = Quaternion.Euler(sun.transform.eulerAngles.x, Mathf.Atan2(-down.x, -down.z) * Mathf.Rad2Deg, 0);
+                }
                 roadInfo = $"{plan.length / 1000:F1} km, {plan.drop:F0} m down, {plan.hairpins} hairpins";
                 BuildRoad();
             }
@@ -284,7 +309,7 @@ namespace Nullborne.Drift.World
                 var spot = spots[z, x];
                 if (!visible[Forest.SquareAt(new Vector3(spot.x, 0, spot.y), preset.plotSize)]) continue;
                 var (height, slope) = Ground(spot);
-                if (slope > SteepestForest) continue;
+                if (slope > preset.rockSlope) continue; // bare rock, as the ground texture shows
                 Forest.Add(kind, new Vector3(spot.x, height - 0.4f, spot.y), turn, new Vector3(scale, scale * treeHeight, scale));
             }
             Forest.Finish();
@@ -317,22 +342,25 @@ namespace Nullborne.Drift.World
                 start = route[at].position + Vector3.up;
                 facing = Quaternion.LookRotation(route[at].forward);
             }
+            if (!stayNear) car.GetComponent<Car_Script_2>().ResetCheckPoints(start, facing * Vector3.forward);
             car.linearVelocity = car.angularVelocity = Vector3.zero;
             car.position = car.transform.position = cameraRig.position = start;
             car.rotation = car.transform.rotation = facing;
             cameraRig.rotation = Quaternion.Euler(0, facing.eulerAngles.y, 0);
             foreach (var trail in car.GetComponentsInChildren<TrailRenderer>()) trail.Clear();
+            if (!stayNear) Restarted?.Invoke();
         }
 
         // shortcut: temporary IMGUI panel, replace it when the real map UI is built
         void OnGUI()
         {
+            if (MenuSeed != 0) return; // a real run: the road must not change
             GUILayout.BeginArea(new Rect(10, 10, 210, road ? 255 : 100), GUI.skin.box);
             GUILayout.Label("Island seed");
             seedText = GUILayout.TextField(seedText, 9);
             int wanted = 0;
             if (GUILayout.Button("Generate")) int.TryParse(seedText, out wanted);
-            if (GUILayout.Button("Reroll")) wanted = Random.Range(1, 1000000);
+            if (GUILayout.Button("Reroll")) wanted = Random.Range(1, 999999999);
             if (road)
             {
                 if (GUILayout.Button("Back to start")) PlaceCar(false);
