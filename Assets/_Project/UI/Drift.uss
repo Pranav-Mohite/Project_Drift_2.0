@@ -16,7 +16,7 @@ Label {
     left: 0;
     top: 0;
     bottom: 0;
-    width: 960px;
+    width: 1040px;
     padding: 90px 30px 60px 100px;
     background-color: rgba(24, 22, 32, 0.6);
 }
@@ -92,12 +92,52 @@ TextField {
 
 .level-row Label {
     margin: 0;
-    width: 196px;
+    width: 176px;
     font-size: 32px;
 }
 
 .level-row .level-seed {
     width: 364px;
+}
+
+.level-row .level-width {
+    width: 84px;
+}
+
+SliderInt {
+    width: 640px;
+    height: 48px;
+    margin: 0 0 20px 0;
+}
+
+SliderInt .unity-base-slider__tracker {
+    top: 12px;
+    height: 24px;
+    margin: 0;
+    background-color: rgb(40, 38, 52);
+    border-width: 6px;
+    border-color: rgb(24, 22, 32);
+    border-radius: 0;
+}
+
+SliderInt .unity-base-slider__dragger {
+    top: 0;
+    width: 36px;
+    height: 48px;
+    margin: 0;
+    background-color: rgb(232, 232, 226);
+    border-width: 6px;
+    border-color: rgb(24, 22, 32);
+    border-radius: 0;
+}
+
+SliderInt .unity-base-slider__dragger-border {
+    display: none;
+}
+
+SliderInt:hover .unity-base-slider__dragger, SliderInt:focus .unity-base-slider__dragger {
+    background-color: rgb(225, 62, 50);
+    border-color: rgb(255, 205, 50);
 }
 
 #clock {
@@ -138,4 +178,30 @@ TextField {
 
 #best {
     margin-bottom: 32px;
+}
+
+#weight {
+    position: absolute;
+    right: 32px;
+    bottom: 32px;
+    padding: 16px;
+    background-color: rgba(24, 22, 32, 0.6);
+}
+
+#weight-car {
+    width: 120px;
+    height: 285px;
+    background-image: url("/Assets/Assets/Textures/Car_Silhouette.png");
+    background-size: 100% 100%;
+}
+
+#weight-dot {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    translate: -50% -50%;
+    border-radius: 20px;
+    border-width: 6px;
+    border-color: rgb(24, 22, 32);
+    background-color: rgb(225, 62, 50);
 }

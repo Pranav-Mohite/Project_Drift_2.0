@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 public class Camera_Follow : MonoBehaviour
 {
-    Car_Script_2 car;
+    AnyCar car;
     public Transform target;
 
     public float followSmooth;
@@ -21,11 +21,15 @@ public class Camera_Follow : MonoBehaviour
     [Min(1)] public float fastSpeed = 50;
     [Tooltip("Degrees added to the view at full strength.")]
     public float speedFov = 28;
+    [Tooltip("Degrees added to the view in a drift, on top of the speed. 0 = off.")]
+    [Range(0, 30)] public float driftFov = 12;
+    [Tooltip("How slowly the drift view comes and goes, in seconds. The full change takes about two and a half times this.")]
+    [Range(0.05f, 2)] public float driftFovTime = 0.6f;
 
     Camera[] cameras;
     float[] baseFov;
     Vector3[] basePos;
-    float speedAmount;
+    float speedAmount, driftAmount, driftAmountSpeed;
 
     void Start()
     {
@@ -37,7 +41,7 @@ public class Camera_Follow : MonoBehaviour
         target = carObj.transform;
 
         followCar = true;
-        car = target.GetComponent<Car_Script_2>();
+        car = new AnyCar(target);
 
         cameras = GetComponentsInChildren<Camera>();
         baseFov = System.Array.ConvertAll(cameras, c => c.fieldOfView);
@@ -93,11 +97,12 @@ public class Camera_Follow : MonoBehaviour
     void SpeedEffects()
     {
         speedAmount = Mathf.Lerp(speedAmount, Mathf.Clamp01(car.currentSpeed / fastSpeed), 4 * Time.deltaTime);
+        driftAmount = Mathf.SmoothDamp(driftAmount, car.drift ? 1 : 0, ref driftAmountSpeed, driftFovTime);
         float strong = speedAmount * speedAmount; // barely there when slow, builds quickly when fast
 
         for (int i = 0; i < cameras.Length; i++)
         {
-            float fov = baseFov[i] + speedFov * strong;
+            float fov = baseFov[i] + speedFov * strong + driftFov * driftAmount;
             cameras[i].fieldOfView = fov;
             // Moves in as the view widens, so the car stays the same size on screen.
             cameras[i].transform.localPosition = basePos[i] * (Mathf.Tan(baseFov[i] * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad));

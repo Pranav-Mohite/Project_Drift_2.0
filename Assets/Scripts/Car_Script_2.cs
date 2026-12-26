@@ -96,6 +96,8 @@ public class Car_Script_2 : MonoBehaviour
     public float rearOffset;
     [Tooltip("Radius of the tightest circle the car can drift, in metres. Smaller = tighter. 0 = no clamp, the car can spin.")]
     [Min(0)] public float driftCircle = 18f;
+    [Tooltip("Slows the car in tight drift circles: the most sideways pull allowed, in m/s2. Lower = slower small circles. 0 = off.")]
+    [Min(0)] public float maxDriftPull = 35f;
     [Tooltip("Slide angle the car settles at on that circle, in degrees. Only used when Drift Circle is above 0.")]
     [Range(10f, 80f)] public float maxAngleOfDrift = 60f;
     public float angleOfDrift;
@@ -1001,6 +1003,11 @@ public class Car_Script_2 : MonoBehaviour
         // Near the biggest angle the car follows its nose round the circle instead of spinning.
         float follow = Mathf.InverseLerp(maxAngleOfDrift * 0.5f, maxAngleOfDrift, Mathf.Abs(slide));
         rb.linearVelocity = Quaternion.AngleAxis(clamped * follow * Mathf.Rad2Deg * Time.fixedDeltaTime, transform.up) * rb.linearVelocity;
+
+        // The tighter the circle, the lower the speed. At most 8 m/s2, so a quick drift through a hairpin keeps its speed.
+        float speed = rb.linearVelocity.magnitude, pull = speed * Mathf.Abs(clamped);
+        if (maxDriftPull > 0 && pull > maxDriftPull)
+            rb.linearVelocity *= 1 - Mathf.Min(3 * (1 - maxDriftPull / pull), 8 / speed) * follow * Time.fixedDeltaTime;
     }
 
     void ApplyJump()

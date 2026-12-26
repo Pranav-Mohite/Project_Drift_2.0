@@ -13,7 +13,7 @@ namespace Nullborne.Drift.Race
     {
         [Tooltip("Empty in free roam: only the pause menu then.")]
         [SerializeField] IslandGenerator island;
-        [SerializeField] Car_Script_2 car;
+        [SerializeField] MonoBehaviour car;
         [Tooltip("For the gate over the finish line.")]
         [SerializeField] Material gateMaterial;
         [Tooltip("For the line painted across the road.")]
@@ -64,7 +64,8 @@ namespace Nullborne.Drift.Race
         void Begin()
         {
             seconds = 0;
-            running = finished = car.isAiCar = false;
+            running = finished = false;
+            new AnyCar(car).TakeInput(true);
             Pause(false);
             var route = island.Route;
             float radius = island.Road.Settings.turnaroundRadius, length = route[^1].distance;
@@ -145,16 +146,16 @@ namespace Nullborne.Drift.Race
 
         void Finish()
         {
-            finished = car.isAiCar = true; // no more driving input, the car rolls out
-            car.throttle = car.steer = 0;
+            finished = true;
+            new AnyCar(car).TakeInput(false);
             result.text = LevelTimes.Format(seconds);
             if (island.StandardRoad)
             {
                 string scene = SceneManager.GetActiveScene().name;
                 var times = LevelTimes.Load(LevelTimes.DefaultFile);
-                bool fastest = times.Add(island.Seed, scene, seconds);
+                bool fastest = times.Add(island.Seed, scene, island.RoadWidth, seconds);
                 times.Save(LevelTimes.DefaultFile);
-                best.text = fastest ? "NEW BEST TIME!" : "BEST " + LevelTimes.Format(times.Find(island.Seed, scene).seconds);
+                best.text = fastest ? "NEW BEST TIME!" : "BEST " + LevelTimes.Format(times.Find(island.Seed, scene, island.RoadWidth).seconds);
             }
             else best.text = "NOT SAVED: ROAD WAS CHANGED";
             Show(true, "FINISH");

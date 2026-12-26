@@ -57,6 +57,9 @@ namespace Nullborne.Drift.World
         /// <summary>The seed picked in the menu. 0 = the scene was opened directly: use its own seed and show the test panel.</summary>
         public static long MenuSeed;
 
+        /// <summary>The road width picked in the menu, in metres. 0 = the one in the road settings.</summary>
+        public static float MenuWidth;
+
         /// <summary>The car was put back at the start, on this road or a new one.</summary>
         public event System.Action Restarted;
 
@@ -64,18 +67,22 @@ namespace Nullborne.Drift.World
         public List<RoadSample> Route => route;
         public RoadBuilder Road => road;
         public float RoadWidth => roadWidth;
-        /// <summary>False when the test panel changed the road, so its times can't be compared.</summary>
-        public bool StandardRoad => roadLength == 0 && roadWidth == road.Settings.width;
+        /// <summary>False when the test panel changed the road's length, so its times can't be compared. The width is saved with the time.</summary>
+        public bool StandardRoad => roadLength == 0;
 
         public void Restart() => PlaceCar(false);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ForgetMenuSeed() => MenuSeed = 0;
+        static void ForgetMenu()
+        {
+            MenuSeed = 0;
+            MenuWidth = 0;
+        }
 
         void Awake()
         {
             if (MenuSeed != 0) seed = (int)(MenuSeed % int.MaxValue); // the generators take an int; seeds below 2,147,483,647 stay as they are
-            if (road) roadWidth = road.Settings.width;
+            if (road) roadWidth = MenuWidth > 0 ? MenuWidth : road.Settings.width;
             if (road) across = 16; // so hidden parts can be left out
             BuildTiles();
             if (road && trees.Length > 0) Forest = new Forest(trees);
@@ -342,7 +349,7 @@ namespace Nullborne.Drift.World
                 start = route[at].position + Vector3.up;
                 facing = Quaternion.LookRotation(route[at].forward);
             }
-            if (!stayNear) car.GetComponent<Car_Script_2>().ResetCheckPoints(start, facing * Vector3.forward);
+            if (!stayNear) new AnyCar(car).ResetCheckPoints(start, facing * Vector3.forward);
             car.linearVelocity = car.angularVelocity = Vector3.zero;
             car.position = car.transform.position = cameraRig.position = start;
             car.rotation = car.transform.rotation = facing;

@@ -461,7 +461,9 @@ MonoBehaviour:
   fixedCamera: 0
   followCar: 0
   fastSpeed: 50
-  speedFov: 18
+  speedFov: 15
+  driftFov: 20
+  driftFovTime: 1
 --- !u!1 &8055242135637094885
 GameObject:
   m_ObjectHideFlags: 0

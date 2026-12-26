@@ -12,6 +12,8 @@
         <ui:VisualElement name="level" class="page">
             <ui:Label text="SEED" />
             <ui:TextField name="seed" max-length="15" />
+            <ui:Label name="width-text" />
+            <ui:SliderInt name="width" />
             <ui:Label text="TIME OF DAY" />
             <ui:Button name="Mountain_Pass_Morning" text="MORNING" class="time-of-day" />
             <ui:Button name="Mountain_Pass_MidDay" text="DAY" class="time-of-day" />

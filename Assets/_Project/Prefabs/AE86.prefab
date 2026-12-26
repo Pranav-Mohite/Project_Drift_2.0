@@ -26493,7 +26493,7 @@ MonoBehaviour:
   throttleSpeed: 1.5
   turnSpeed: 5
   driftTurnSpeed: 5
-  maxDriftTurnSpeed: 10
+  maxDriftTurnSpeed: 7
   downForce: 25
   latFriction: 0.125
   jumpSpeed: 20
@@ -26506,7 +26506,8 @@ MonoBehaviour:
   pitchTorque: 25
   rollTorque: 25
   rearOffset: 1
-  driftCircle: 7.5
+  driftCircle: 2
+  maxDriftPull: 15
   maxAngleOfDrift: 80
   angleOfDrift: 0
   oppositeSlideWeight: 1
@@ -26626,6 +26627,7 @@ MonoBehaviour:
   brakeGlow: {fileID: 1697856364288655862}
   tail: {r: 0.3, g: 0, b: 0, a: 1}
   brake: {r: 0.9, g: 0.015, b: 0.01, a: 1}
+  showTrails: 0
   tailTrails:
   - {fileID: 8969329271153934231}
   - {fileID: 6751543120753620014}
@@ -28124,6 +28126,10 @@ PrefabInstance:
     - target: {fileID: 3231401195328034589, guid: 6913c3bab8fd58d4299424cb724c2985, type: 3}
       propertyPath: m_Name
       value: Headlights
+      objectReference: {fileID: 0}
+    - target: {fileID: 3231401195328034589, guid: 6913c3bab8fd58d4299424cb724c2985, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7044751495142656849, guid: 6913c3bab8fd58d4299424cb724c2985, type: 3}
       propertyPath: m_Color.b

@@ -5345,7 +5345,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 907507817614723704, guid: ce52653a5a3199945b8fac8e347f029c, type: 3}
       propertyPath: driftCircle
-      value: 10
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 907507817614723704, guid: ce52653a5a3199945b8fac8e347f029c, type: 3}
       propertyPath: latFriction
@@ -9080,6 +9080,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f158cabe59d6ea44a9855cc8eae7be24, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Nullborne.Drift.Race.Menu
+  scrollSpeed: 1500
+  road: {fileID: 11400000, guid: f9990b1a9b4d33a49bcc10339a629e05, type: 2}
 --- !u!114 &1269978469
 MonoBehaviour:
   m_ObjectHideFlags: 0

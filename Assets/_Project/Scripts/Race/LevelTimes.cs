@@ -5,12 +5,13 @@ using UnityEngine;
 
 namespace Nullborne.Drift.Race
 {
-    /// <summary>A finished level and its best time. The seed rebuilds the mountain, the scene sets the time of day.</summary>
+    /// <summary>A finished level and its best time. The seed and road width rebuild the level, the scene sets the time of day.</summary>
     [Serializable]
     public class LevelTime
     {
         public long seed;
         public string scene;
+        public float width;
         public float seconds;
     }
 
@@ -18,6 +19,8 @@ namespace Nullborne.Drift.Race
     [Serializable]
     public class LevelTimes
     {
+        const float OldWidth = 16; // every road, before the width was saved
+
         public List<LevelTime> levels = new List<LevelTime>();
 
         public static string DefaultFile => Path.Combine(Application.persistentDataPath, "level-times.json");
@@ -28,7 +31,11 @@ namespace Nullborne.Drift.Race
             try
             {
                 var times = JsonUtility.FromJson<LevelTimes>(File.ReadAllText(file));
-                if (times?.levels != null) return times;
+                if (times?.levels != null)
+                {
+                    foreach (var level in times.levels) if (level.width == 0) level.width = OldWidth;
+                    return times;
+                }
             }
             catch (ArgumentException) { }
             Debug.LogWarning($"Could not read {file}. It is kept as .broken and a new list is started.");
@@ -36,15 +43,15 @@ namespace Nullborne.Drift.Race
             return new LevelTimes();
         }
 
-        public LevelTime Find(long seed, string scene) => levels.Find(l => l.seed == seed && l.scene == scene);
+        public LevelTime Find(long seed, string scene, float width) => levels.Find(l => l.seed == seed && l.scene == scene && l.width == width);
 
         /// <summary>Keeps the faster time. True if this run is the new best.</summary>
-        public bool Add(long seed, string scene, float seconds)
+        public bool Add(long seed, string scene, float width, float seconds)
         {
-            var level = Find(seed, scene);
+            var level = Find(seed, scene, width);
             bool best = level == null || seconds < level.seconds;
             levels.Remove(level);
-            levels.Insert(0, new LevelTime { seed = seed, scene = scene, seconds = best ? seconds : level.seconds });
+            levels.Insert(0, new LevelTime { seed = seed, scene = scene, width = width, seconds = best ? seconds : level.seconds });
             return best;
         }
 

@@ -3,7 +3,7 @@ using UnityEngine;
 public class Vehicle_SFX_2 : MonoBehaviour
 {
     Rigidbody rb;
-    Car_Script_2 cs;
+    AnyCar cs;
 
     [Header("Global Settings")]
     public bool halfAllVolumes = false; // The new toggle
@@ -46,7 +46,7 @@ public class Vehicle_SFX_2 : MonoBehaviour
     void Start()
     {
 
-        cs = GetComponent<Car_Script_2>();
+        cs = new AnyCar(this);
         rb = GetComponent<Rigidbody>();
 
         SetupSources();

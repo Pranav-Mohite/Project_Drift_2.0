@@ -3,7 +3,6 @@ using UnityEngine;
 namespace Nullborne.Drift.Race
 {
     /// <summary>The car's head and tail lights. The tail lights brighten while braking and leave red trails in a drift.</summary>
-    [RequireComponent(typeof(Car_Script_2))]
     public class CarLights : MonoBehaviour
     {
         [Tooltip("The car body: its 2nd and 3rd materials are the head and tail lights.")]
@@ -14,6 +13,8 @@ namespace Nullborne.Drift.Race
         [SerializeField] Light brakeGlow;
         [SerializeField, ColorUsage(false, true)] Color tail = new Color(0.3f, 0, 0), brake = new Color(0.9f, 0.015f, 0.01f);
 
+        [Tooltip("Turns the red streaks behind the tail lights on or off.")]
+        [SerializeField] bool showTrails = true;
         [Tooltip("Red streaks behind the tail lights in a drift.")]
         [SerializeField] TrailRenderer[] tailTrails;
         [Tooltip("Seconds the streaks take to fade away after a drift.")]
@@ -21,7 +22,7 @@ namespace Nullborne.Drift.Race
 
         static readonly int Emission = Shader.PropertyToID("_EmissionColor"), BaseColor = Shader.PropertyToID("_BaseColor");
 
-        Car_Script_2 car;
+        AnyCar car;
         MaterialPropertyBlock look, trailLook;
         float trail; // 1 in a drift, fading to 0
 
@@ -30,7 +31,7 @@ namespace Nullborne.Drift.Race
 
         void Awake()
         {
-            car = GetComponent<Car_Script_2>();
+            car = new AnyCar(this);
             look = new MaterialPropertyBlock();
             trailLook = new MaterialPropertyBlock();
             if (headlights) ShowLamps();
@@ -61,7 +62,7 @@ namespace Nullborne.Drift.Race
         void DrawTrails()
         {
             const float FadeIn = 0.15f;
-            bool drifting = car.drift && car.isGrounded && car.currentSpeed > 5; // as the tyre marks
+            bool drifting = showTrails && car.drift && car.isGrounded && car.currentSpeed > 5; // as the tyre marks
             trail = Mathf.MoveTowards(trail, drifting ? 1 : 0, Time.deltaTime / (drifting ? FadeIn : trailFade));
             foreach (var streak in tailTrails)
             {
